@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Even G2 스탠포드 단어 코치 v1.1.17</title>
+<title>Even G2 스탠포드 단어 코치 v1.1.18</title>
 <style>
 :root { --bg:#0b0e14; --card:#151922; --line:#263040; --txt:#e5e9f0; --sub:#8b96a8; --acc:#34d399; --warn:#f87171; }
 * { box-sizing: border-box; }
@@ -12,6 +12,13 @@ header { padding:12px 18px; border-bottom:1px solid var(--line); display:flex; j
 header h1 { font-size:16px; margin:0; display:flex; align-items:center; gap:8px; }
 main { display:flex; flex-direction:column; gap:16px; padding:16px; max-width:860px; margin:0 auto; }
 @media (max-width:900px){ main { padding:10px; gap:12px; } }
+/* [MOBILE-BTN-BEGIN] 모바일에서 커스텀 저장 버튼이 입력창 모서리에 가려지지 않게 */
+@media (max-width:900px){
+  #textUpload { resize:vertical; }
+  #btnSaveCustom { width:100%; min-height:44px; font-size:14px !important; }
+  #btnSaveCustom { margin-top:6px; }
+}
+/* [MOBILE-BTN-END] */
 .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
 h2 { font-size:13px; color:var(--sub); text-transform:uppercase; letter-spacing:.05em; margin:0 0 10px; }
 button { font:inherit; color:var(--txt); background:#1d2431; border:1px solid var(--line); border-radius:10px; padding:7px 12px; cursor:pointer; }
@@ -45,7 +52,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
 </head>
 <body>
 <header>
-  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.17</span></h1>
+  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.18</span></h1>
   <div style="display:flex;gap:8px;align-items:center">
     <span id="batteryBadge" title="이븐 G2 안경 배터리" style="font-size:12px;font-weight:700;color:#94a3b8;padding:6px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap">🔋 --%</span>
     <button id="btnSettings" class="primary" title="설정 열기" style="font-size:12px;padding:6px 10px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:5px">⚙ <span id="keyBadge">API</span></button>
@@ -435,6 +442,22 @@ function renderItem() {
   $("wordCardDetail").textContent = displayChunked(item.raw);
 }
 
+// [G2-TEXT-BEGIN] 안경 화면 문구: 웹 HUD 제목 + 카드 내용을 안경 크기에 맞게 줄임
+function glassesText(){
+  const title = ($("hudTitle").textContent || "").trim();
+  const lines = ($("wordCardDetail").textContent || "").split("\n").map(l => l.trim()).filter(Boolean);
+  let text = title + "\n" + lines.slice(0, 6).join("\n");
+  if (text.length > 260) text = text.slice(0, 257) + "...";
+  return text;
+}
+function glassesSend(force){
+  if (window.G2 && typeof window.G2.show === "function") window.G2.show(glassesText(), force);
+}
+// 카드가 바뀔 때마다 웹 화면과 같은 내용을 안경으로 보냅니다.
+const renderItemCore = renderItem;
+renderItem = function(){ renderItemCore(); glassesSend(false); };
+// [G2-TEXT-END]
+
 $("selectCourse").onchange = (e) => {
   currentListId = e.target.value;
   localStorage.setItem("g2_current_list_id", currentListId);
@@ -707,6 +730,115 @@ window.onkeydown = (e) => {
 
 // Initial run
 initApp();
+</script>
+
+<script type="module">
+// [G2-SDK-BEGIN] 이븐 G2 안경 연결 (g2-english-coach와 같은 SDK 방식)
+// 브라우저에서만 열면 연결 실패가 정상입니다. 실제 안경은 Even App 안에서 열어야 합니다.
+let g2Bridge = null;
+let g2Sdk = null;
+let g2StartupTried = false;
+let g2LastText = "";
+let g2Pending = null, g2Sending = false, g2LastSentAt = 0;
+
+async function g2Load() {
+  if (g2Sdk) return g2Sdk;
+  try {
+    g2Sdk = await import("https://esm.sh/@evenrealities/even_hub_sdk");
+  } catch (e) {
+    console.warn("[G2] SDK 로드 실패:", e);
+    g2Sdk = null;
+  }
+  return g2Sdk;
+}
+
+function g2Payload(content) {
+  const prop = { containerID: 1, containerName: "word_main", xPosition: 0, yPosition: 0, width: 576, height: 288, content, isEventCapture: 1 };
+  const textObj = typeof g2Sdk.TextContainerProperty === "function" ? new g2Sdk.TextContainerProperty(prop) : prop;
+  return typeof g2Sdk.CreateStartUpPageContainer === "function"
+    ? new g2Sdk.CreateStartUpPageContainer({ containerTotalNum: 1, textObject: [textObj] })
+    : { containerTotalNum: 1, textObject: [textObj] };
+}
+
+// R1 링 이벤트: 1탭 다음, 2탭 복습 추가, 길게 누름 패스 (웹 버튼과 같은 함수)
+function g2HandleEvent(ev) {
+  if (!ev) return;
+  const se = ev.sysEvent;
+  if (!se) return;
+  const type = (se.eventType !== undefined && se.eventType !== null) ? Number(se.eventType) : 0;
+  if (type === 0) { nextItem(); return; }          // CLICK (1탭)
+  if (type === 3) { addReview(); return; }         // DOUBLE_CLICK (2탭)
+  if (type === 9) { addPass(); return; }           // LONG_PRESS_START (길게 누름)
+}
+
+async function g2Connect() {
+  if (!g2Bridge) {
+    const sdk = await g2Load();
+    if (!sdk || typeof sdk.waitForEvenAppBridge !== "function") return null;
+    g2Bridge = await sdk.waitForEvenAppBridge();
+    if (g2Bridge && typeof g2Bridge.onEvenHubEvent === "function") {
+      g2Bridge.onEvenHubEvent((ev) => g2HandleEvent(ev));
+    }
+  }
+  if (!g2StartupTried && g2Bridge) {
+    g2StartupTried = true;
+    try {
+      await g2Bridge.createStartUpPageContainer(g2Payload("Word Coach 준비 완료"));
+    } catch (e) {
+      console.warn("[G2] createStartUpPageContainer 실패:", e);
+    }
+    if (typeof window.glassesSend === "function") window.glassesSend(true);
+  }
+  return g2Bridge;
+}
+
+// 같은 내용은 다시 보내지 않고, 150ms 간격으로 한 번에 하나씩 보냅니다.
+function g2Show(text, force) {
+  if (!g2Bridge) return;
+  if (!force && text === g2LastText) return;
+  g2LastText = text;
+  g2Pending = text;
+  g2Flush();
+}
+async function g2Flush() {
+  if (g2Sending || g2Pending === null) return;
+  const wait = 150 - (Date.now() - g2LastSentAt);
+  if (wait > 0) { setTimeout(g2Flush, wait); return; }
+  const text = g2Pending;
+  g2Pending = null;
+  g2Sending = true;
+  await g2SendText(text);
+  g2LastSentAt = Date.now();
+  g2Sending = false;
+  if (g2Pending !== null) g2Flush();
+}
+function g2Timeout(p, ms) {
+  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout " + ms + "ms")), ms))]);
+}
+async function g2SendText(text) {
+  const plain = { containerID: 1, containerName: "word_main", contentOffset: 0, contentLength: text.length, content: text };
+  try {
+    if (typeof g2Bridge.textContainerUpgrade === "function") {
+      const obj = typeof g2Sdk.TextContainerUpgrade === "function" ? new g2Sdk.TextContainerUpgrade(plain) : plain;
+      await g2Timeout(g2Bridge.textContainerUpgrade(obj), 2500);
+    } else if (typeof g2Bridge.updatePageContainer === "function") {
+      await g2Timeout(g2Bridge.updatePageContainer(g2Payload(text)), 2500);
+    }
+  } catch (e) {
+    console.warn("[G2] 안경 화면 전송 실패:", e);
+  }
+}
+
+window.G2 = {
+  connect: async () => { await g2Connect(); return !!g2Bridge; },
+  isConnected: () => !!g2Bridge,
+  show: (text, force) => g2Show(text, force)
+};
+
+(async () => {
+  try { await g2Connect(); } catch (e) { console.warn("[G2] 자동 연결 실패:", e); }
+})();
+// [G2-SDK-END]
 </script>
 </body>
 </html>

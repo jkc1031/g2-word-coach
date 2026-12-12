@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.17
+Even G2 Stanford Word Coach v1.1.18
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,12 @@ Even G2 Stanford Word Coach v1.1.17
 - Multi-API key pool support
 
 [Change history]
+v1.1.18
+- Added Even G2 glasses SDK connection (same method as g2-english-coach): waitForEvenAppBridge, startup page, textContainerUpgrade (150ms throttle, 2.5s timeout)
+- Glasses screen now updates on every card change (title + card text, max 260 chars, 6 lines)
+- R1 ring events connected: 1탭 next, 2탭 review add, long press pass (same functions as the web buttons)
+- Mobile: 커스텀 리스트 저장하기 button is full width and 44px tall; textarea resize only vertical
+- Browser-only use shows no glasses (expected). Real glasses output needs checking in the Even App.
 v1.1.17
 - 버튼 배치 정리: 다음(전체 폭) 아래 2열에 복습/패스/초기화/음성. 라벨을 짧게 (다음, ⭐ 복습, ✅ 패스, 🗑 초기화, 🔊 음성 ON/OFF, ↩️ 복습 해제, ↩️ 패스 해제).
 - 상단 R1 칩 문구 간결화 (1탭 다음 · 2탭 복습 · 길게 패스).
