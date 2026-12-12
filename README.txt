@@ -1,0 +1,32 @@
+Even G2 Stanford Word Coach v1.1.17
+- Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
+- Uploading another file keeps the existing lists
+- Re-uploading a file with the same list name replaces that list (no duplicates)
+- Numbers written in the file are kept (#101 stays #101)
+- Word headers are detected as "N. word [pos]" (real files) or "#N word [pos]"; example sentences are not split
+- ⭐ 복습함 / ✅ 패스함 are selectable lists in the dropdown with item counts
+- In 복습함: R1 2-tap = remove from review. In 패스함: R1 Long Press = remove from pass (move back to learning)
+- R1 1-tap: Next | R1 2-tap: Review (⭐) | R1 Long Press: Pass (✅)  [chips: 1탭 다음 · 2탭 복습 · 길게 패스]
+- Multi-API key pool support
+
+[Change history]
+v1.1.17
+- 버튼 배치 정리: 다음(전체 폭) 아래 2열에 복습/패스/초기화/음성. 라벨을 짧게 (다음, ⭐ 복습, ✅ 패스, 🗑 초기화, 🔊 음성 ON/OFF, ↩️ 복습 해제, ↩️ 패스 해제).
+- 상단 R1 칩 문구 간결화 (1탭 다음 · 2탭 복습 · 길게 패스).
+- 복습함/패스함 전체 초기화 버튼은 각 목록에서 동일하게 표시 (기능 변경 없음).
+- R1 매핑, 음성출력 동작, 청크 규칙은 변경 없음.
+v1.1.16
+- 영어 예문과 한글 해석 줄 모두 슬래시 청크 표시 (슬래시가 없는 한글 해석은 조사 뒤에서 자동 분할, 기존 슬래시는 유지).
+- 헤더, 뜻/발음 줄은 변경 없음. 음성 읽기는 영어 예문만 그대로.
+
+- v1.1.15: 음성출력 ON/OFF (MacroDroid TTS). Button "🔊 음성출력 OFF/ON" in the action row, OFF at app start. When ON, each card that appears (next, review, pass, dropdown change) reads its first 2 English example sentences via the same MacroDroid trigger as the English coach app (even_tts). Headers, Korean lines and slashes are not read. Turning OFF stops the queue. R1 mapping unchanged (1-tap Next, 2-tap Review, Long Press Pass). Not yet tested on real Even G2 glasses or real MacroDroid.
+- v1.1.14: 복습함/패스함 전체 초기화. Each 목록 screen shows a "전체 초기화" button only in 복습함 or 패스함. It asks for confirmation, then empties that list and removes its resume position. The other list and custom lists are unchanged. Passed words are already hidden from custom lists (checked).
+- v1.1.13: 복습함/패스함 resume. The last word you were on in 복습함 or 패스함 is saved (by word text, slashes ignored) when you move on, and reopening starts from that word. If it was removed, the same position is used (or the first word if out of range). Custom lists are unchanged.
+- v1.1.12: English example chunk reading. Example sentences get slash (/) chunks for 직독직해 (Korean lines and headers unchanged). Saved review/pass keys ignore slashes and spaces, so existing data still matches. Display only; file contents unchanged.
+- v1.1.5: Dynamic custom list registration using uploaded filename; removed hardcoded presets
+- v1.1.6: Multi-file lists kept side by side; same-name replace; file numbers kept; word-header split fixed for "N. word [pos]" format (verified: 옥스포트3000_(1~100) = 100 items, (101~200) = 100 items with #101~#200)
+- v1.1.7: Added ⭐ 복습함 and ✅ 패스함 as selectable lists (item counts shown); dropdown uses tree format (|__ name (n개)); items can be moved back to learning from 복습함/패스함 (복습 해제 / 패스 해제)
+- v1.1.8: Dropdown layout changed: custom lists stay under "📁 내 커스텀 업로드 리스트" only; 복습함 and 패스함 appear below a separator as separate entries
+- v1.1.9: Restored icons in dropdown: ⭐ 복습함 and ✅ 패스함
+- v1.1.10: Item counts shown on 복습함(n) and 패스함(n); dropdown refreshes with counts on every change
+- v1.1.11: Resume per list. The last word shown in a custom list is saved (g2_list_progress); reselecting the list or reopening starts from the word after it. If all words are done, starts from #1.

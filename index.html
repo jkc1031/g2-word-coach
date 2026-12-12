@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Even G2 스탠포드 단어 코치 v1.1.17</title>
+<style>
+:root { --bg:#0b0e14; --card:#151922; --line:#263040; --txt:#e5e9f0; --sub:#8b96a8; --acc:#34d399; --warn:#f87171; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--txt); }
+header { padding:12px 18px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+header h1 { font-size:16px; margin:0; display:flex; align-items:center; gap:8px; }
+main { display:flex; flex-direction:column; gap:16px; padding:16px; max-width:860px; margin:0 auto; }
+@media (max-width:900px){ main { padding:10px; gap:12px; } }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
+h2 { font-size:13px; color:var(--sub); text-transform:uppercase; letter-spacing:.05em; margin:0 0 10px; }
+button { font:inherit; color:var(--txt); background:#1d2431; border:1px solid var(--line); border-radius:10px; padding:7px 12px; cursor:pointer; }
+button:hover { border-color:var(--acc); }
+button:disabled { opacity:.4; cursor:default; }
+button.primary { background:#065f46; border-color:var(--acc); }
+button.danger { color:var(--warn); }
+input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; border:1px solid var(--line); border-radius:10px; padding:7px 10px; }
+.row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+
+/* Settings popup (Multi-API) */
+.settings-pop { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:90%; max-width:440px; background:#131722; border:1px solid var(--line); border-radius:16px; padding:20px; z-index:10000; box-shadow:0 10px 30px rgba(0,0,0,0.6); }
+.set-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+.set-head h2 { margin:0; font-size:15px; color:var(--txt); }
+.keylink { font-size:12px; color:var(--acc); text-decoration:none; }
+.keylink:hover { text-decoration:underline; }
+.set-label { font-size:12px; color:var(--sub); margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; }
+.keyinput-row { display:flex; gap:6px; margin-bottom:8px; align-items:flex-start; }
+.keyinput { flex:1; display:flex; background:#0b0e14; border:1px solid var(--line); border-radius:10px; overflow:hidden; align-items:flex-start; padding-right:6px; }
+.keyinput textarea { flex:1; border:none; background:transparent; padding:8px 10px; outline:none; color:var(--txt); font-size:13px; resize:vertical; font-family:inherit; }
+.keylist { max-height:120px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; margin-bottom:12px; }
+.keyitem { display:flex; justify-content:space-between; align-items:center; background:#0b0e14; border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:12px; }
+.keybadge { background:#1e293b; color:var(--acc); padding:2px 6px; border-radius:4px; font-weight:600; font-size:11px; margin-right:6px; }
+.hint { font-size:11px; color:#64748b; margin:6px 0 12px; line-height:1.4; }
+
+/* G2 HUD Simulator */
+.hud-box { background:#000; border:2px solid var(--acc); border-radius:12px; padding:16px; min-height:220px; max-height:360px; overflow-y:auto; font-family:monospace; color:#4dff9a; position:relative; }
+.hud-top { display:flex; justify-content:space-between; font-size:11px; color:#8b96a8; margin-bottom:8px; border-bottom:1px dashed #263040; padding-bottom:4px; }
+.hud-content { font-size:14px; font-weight:600; line-height:1.5; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.17</span></h1>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span id="batteryBadge" title="이븐 G2 안경 배터리" style="font-size:12px;font-weight:700;color:#94a3b8;padding:6px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap">🔋 --%</span>
+    <button id="btnSettings" class="primary" title="설정 열기" style="font-size:12px;padding:6px 10px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:5px">⚙ <span id="keyBadge">API</span></button>
+  </div>
+</header>
+
+<main>
+  <!-- 1. Even G2 안경 HUD 화면 -->
+  <section id="secHud" class="card">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h2>👓 Even G2 안경 화면 시뮬레이터 (커스텀 업로드 문서)</h2>
+      <div class="row" style="gap:6px">
+        <button id="btnTap1" class="primary" style="font-size:11px;padding:4px 8px">1탭 다음</button>
+        <button id="btnTap2" class="danger" style="font-size:11px;padding:4px 8px">2탭 복습</button>
+        <button id="btnLongPress" style="background:#065f46;border-color:#34d399;font-size:11px;padding:4px 8px">길게 패스</button>
+      </div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-top">
+        <span id="hudTitle">[커스텀] 대기중</span>
+        <span id="hudState">R1 1탭: 다음 | 2탭: 복습 | 롱프레스: 패스</span>
+      </div>
+      <div id="hudContent" class="hud-content">우측 상단 [📁 단어장 업로드] 버튼을 눌러 문서를 추가해주세요.</div>
+    </div>
+  </section>
+
+  <!-- 2. 학습 코스 및 모드 선택 -->
+  <section class="card">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h2>📚 학습 리스트 및 모드 선택</h2>
+      <div class="row" style="gap:6px">
+        <select id="selectCourse" style="font-size:12px">
+          <!-- Dynamically populated -->
+        </select>
+        <button id="btnOpenUpload" class="primary" style="font-size:11px;padding:6px 10px">📁 단어장 업로드</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button id="btnNext" class="primary" style="grid-column:1/-1;padding:12px;font-size:15px">다음</button>
+      <button id="btnReview" class="danger" style="padding:10px">⭐ 복습</button>
+      <button id="btnPass" style="background:#065f46;border-color:#34d399;font-weight:700;padding:10px">✅ 패스</button>
+      <button id="btnClear" class="danger" style="padding:10px;display:none">🗑 초기화</button>
+      <button id="btnSound" style="padding:10px">🔊 음성 OFF</button>
+    </div>
+  </section>
+
+  <!-- 3. 상세 카드 -->
+  <section class="card">
+    <h2>📖 업로드 문서 상세 내용 (전체 전문)</h2>
+    <div id="wordCardDetail" style="font-size:14px;line-height:1.6;white-space:pre-wrap;font-family:monospace;">
+      업로드된 문서가 없습니다.
+    </div>
+  </section>
+
+  <!-- 4. 커스텀 단어장 업로드 모달/패널 -->
+  <section id="secUpload" class="card" style="display:none;background:#0d111a;border:1.5px solid #34d399">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h2 style="color:var(--acc);margin:0">📁 커스텀 문서/단어장 업로드</h2>
+      <button id="btnCloseUpload" class="ghost" style="padding:2px 8px;font-size:11px">닫기 ✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--sub);margin-bottom:8px">
+      파일을 업로드하면 파일명(예: <code>옥스포트3000_(1~100)</code>)으로 커스텀 리스트에 등록됩니다. (#1, #2 순번별로 자동 파싱됩니다)
+    </div>
+    <div class="row" style="margin-bottom:8px">
+      <input type="file" id="fileUpload" accept=".txt,.csv" style="font-size:12px;flex:1" />
+    </div>
+    <input type="text" id="inputListName" placeholder="리스트 이름 (예: 옥스포트3000_(1~100))" style="width:100%;margin-bottom:8px;font-size:13px" />
+    <textarea id="textUpload" rows="6" placeholder="또는 여기에 #1, #2 형식의 텍스트를 직접 붙여넣으세요..." style="width:100%;margin-bottom:8px;font-size:13px"></textarea>
+    <div class="row" style="justify-content:flex-end">
+      <button id="btnSaveCustom" class="primary" style="font-size:12px">커스텀 리스트 저장하기</button>
+    </div>
+  </section>
+</main>
+
+<!-- 설정 팝업 (멀티 API 키 관리) -->
+<div id="settings" class="card settings-pop" style="display:none">
+  <div class="set-head">
+    <h2>GEMINI AI 설정 (무료 키)</h2>
+    <a class="keylink" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">키 발급 ↗</a>
+  </div>
+  <div class="set-label">
+    <span>Gemini API 키 풀 (부하 분산)</span>
+    <span id="keyCount" class="count"></span>
+    <button id="btnRevealKeys" class="ghost" style="margin-left:8px;padding:2px 10px;font-size:12px">보기</button>
+  </div>
+  <div class="keyinput-row">
+    <div class="keyinput">
+      <textarea id="apiKey" class="masked" rows="2" placeholder="API 키를 여러 개 붙여넣기 (줄바꿈, 쉼표, 공백으로 구분)" autocomplete="off" spellcheck="false"></textarea>
+      <button id="btnShowKey" class="ghost">보기</button>
+    </div>
+    <button id="btnAddKey" class="addbtn">+ 추가</button>
+  </div>
+  <div id="keyList" class="keylist"></div>
+  <p class="hint">키는 번갈아 사용하고, 오류가 나면 다음 키로 자동 전환합니다. 키는 브라우저 로컬에만 안전하게 보관됩니다.</p>
+  <div class="set-label" style="margin-top:6px"><span>모델</span></div>
+  <div class="row" style="margin-bottom:12px"><input id="model" value="gemini-3.5-flash-lite" style="flex:1" /></div>
+  <div class="row" style="justify-content:flex-end">
+    <button id="btnCloseSettings">닫기</button>
+    <button id="btnSaveSettings" class="primary">저장</button>
+  </div>
+</div>
+
+<script>
+// Custom lists structure: array of { id, title, items: [{num, header, raw}] }
+let customLists = JSON.parse(localStorage.getItem("g2_custom_lists") || "[]");
+let currentListId = localStorage.getItem("g2_current_list_id") || (customLists.length > 0 ? customLists[0].id : "");
+let currentIndex = 0;
+let listProgress = JSON.parse(localStorage.getItem("g2_list_progress") || "{}");
+let passedWords = JSON.parse(localStorage.getItem("g2_word_passed") || "[]");
+let reviewWords = JSON.parse(localStorage.getItem("g2_word_review") || "[]");
+let settings = JSON.parse(localStorage.getItem("g2_word_settings") || "{\"keys\":[], \"model\":\"gemini-3.5-flash-lite\"}");
+
+function $(id){ return document.getElementById(id); }
+
+function initApp() {
+  currentIndex = resumeIndexFor(getCurrentList());
+  renderCourseDropdown();
+  renderItem();
+}
+
+// Index to start from: first active word after the saved number; start at 0 if none saved or all done
+function resumeIndexFor(listObj) {
+  if (!listObj) return 0;
+  if (listObj.virtual) return resumeIndexForVirtual(listObj);
+  const saved = listProgress[listObj.id];
+  if (!saved) return 0;
+  const activeItems = activeItemsOf(listObj);
+  const idx = activeItems.findIndex(e => Number(e.num) > saved);
+  return idx === -1 ? 0 : idx;
+}
+
+const VIRTUAL_REVIEW = "__review__";
+const VIRTUAL_PASSED = "__passed__";
+
+function isVirtualId(id){ return id === VIRTUAL_REVIEW || id === VIRTUAL_PASSED; }
+
+// [VPROG-BEGIN] Resume position for 복습함/패스함: saved word key + its position in the list
+const VIRTUAL_PROGRESS_KEY = "g2_virtual_progress";
+let virtualProgress = JSON.parse(localStorage.getItem(VIRTUAL_PROGRESS_KEY) || "{}");
+// Save the word now shown in a virtual list (custom lists use listProgress instead)
+function saveVirtualProgress(id, activeItems, idx){
+  if (!isVirtualId(id) || !activeItems || activeItems.length === 0) return;
+  const cur = activeItems[idx];
+  if (!cur) return;
+  virtualProgress[id] = { key: normWordKey(cur.raw), pos: idx };
+  localStorage.setItem(VIRTUAL_PROGRESS_KEY, JSON.stringify(virtualProgress));
+}
+// Resume index: same word if still in the list; otherwise same position; out of range -> start at 0
+function resumeIndexForVirtual(listObj){
+  const saved = virtualProgress[listObj.id];
+  if (!saved) return 0;
+  const items = activeItemsOf(listObj);
+  if (items.length === 0) return 0;
+  const found = items.findIndex(e => normWordKey(e.raw) === saved.key);
+  if (found !== -1) return found;
+  return saved.pos < items.length ? saved.pos : 0;
+}
+// Save the virtual list position after the screen is redrawn (no-op for custom lists)
+function persistVirtualPosition(){
+  const listObj = getCurrentList();
+  if (!listObj || !listObj.virtual) return;
+  saveVirtualProgress(listObj.id, activeItemsOf(listObj), currentIndex);
+}
+// [VPROG-END]
+
+// [CHUNK-BEGIN] English chunk reading (slash reading) + normalized keys for saved words
+const CHUNK_BREAK_BEFORE = new Set(["because","when","while","if","although","though","so","and","but","or","that","which","who","whom","where","whose","until","unless","after","before","since","as","in","on","at","from","with","for","of","about","by","through","during","over","under","above","below","between","into","across","near","against","without","within","around","along","like","than"]);
+const CHUNK_NO_END = new Set(["a","an","the","my","your","his","her","our","their","this","that","these","those","some","any","every","each","to","of","in","on","at","for","with","from","and","or","but","very","so","too"]);
+function chunkClean(w){ return w.toLowerCase().replace(/[^a-z']/g, ""); }
+function chunkEnglish(sentence){
+  const words = sentence.split(/\s+/).filter(Boolean);
+  const chunks = []; let cur = [];
+  for (const w of words) {
+    if (cur.length > 0) {
+      const prev = cur[cur.length - 1];
+      const lw = chunkClean(w);
+      let brk = /,$/.test(prev) || (CHUNK_BREAK_BEFORE.has(lw) && cur.length >= 2) || (lw === "to" && cur.length >= 3);
+      if (CHUNK_NO_END.has(chunkClean(prev))) brk = false;
+      if (brk) { chunks.push(cur.join(" ")); cur = []; }
+    }
+    cur.push(w);
+  }
+  if (cur.length) chunks.push(cur.join(" "));
+  return chunks.join(" / ");
+}
+// Key used to compare saved words: ignores slash marks and whitespace so chunking never breaks saved data
+function normWordKey(raw){ return String(raw || "").replace(/\//g, "").replace(/\s+/g, ""); }
+function sameWord(a, b){ return normWordKey(a) === normWordKey(b); }
+function hasWord(arr, raw){ return arr.some(x => sameWord(x, raw)); }
+// Display text: adds slash chunks to English example lines only (Korean lines and headers untouched)
+// Korean translation: keep existing slashes; if none, split after particles (heuristic)
+const KO_PARTICLE_END = /(은|는|이|가|을|를|에|에서|의|로|으로|와|과|도|만|부터|까지|에게|한테|하고|지만|라서|면|서)$/;
+function chunkKorean(body){
+  if (body.indexOf("/") !== -1) return body;
+  const parts = body.split(/\s+/).filter(Boolean);
+  const out = [];
+  for (let i = 0; i < parts.length; i++) {
+    out.push(parts[i]);
+    if (i < parts.length - 1 && KO_PARTICLE_END.test(parts[i]) && out.length >= 2) out.push("/");
+  }
+  return out.join(" ").replace(/ \/ /g, " / ");
+}
+// Display text: slash chunks on English example lines AND Korean translation lines; headers untouched
+function displayChunked(raw){
+  return String(raw || "").split("\n").map(line => {
+    const en = line.match(/^(\s*\d+\.\s+)(.+)$/);
+    if (en) {
+      const body = en[2];
+      if (/[가-힣\[\]\/]/.test(body) || body.split(/\s+/).length < 5) return line;
+      return en[1] + chunkEnglish(body);
+    }
+    const ko = line.match(/^(\s*\()(.+)(\)\.?\s*)$/);
+    if (ko && /[가-힣]/.test(ko[2])) return ko[1] + chunkKorean(ko[2]) + ko[3];
+    return line;
+  }).join("\n");
+}
+// [CHUNK-END]
+
+// Find the list number/title of a saved raw text from the custom lists
+function findItemInfo(raw){
+  for (const l of customLists) {
+    const it = l.items.find(e => sameWord(e.raw, raw));
+    if (it) return { num: it.num, listTitle: l.title };
+  }
+  return { num: "?", listTitle: "" };
+}
+
+function buildVirtualList(id){
+  const raws = id === VIRTUAL_REVIEW ? reviewWords : passedWords;
+  const title = id === VIRTUAL_REVIEW ? "⭐ 복습함" : "✅ 패스함";
+  const items = raws.map(raw => { const info = findItemInfo(raw); return { num: info.num, header: `#${info.num}`, raw, listTitle: info.listTitle }; });
+  return { id, title, virtual: true, items };
+}
+
+// Items shown in a list: custom lists hide passed items, virtual lists show everything they hold
+function activeItemsOf(listObj){
+  return listObj.virtual ? listObj.items : listObj.items.filter(e => !hasWord(passedWords, e.raw));
+}
+
+function renderCourseDropdown() {
+  const sel = $("selectCourse");
+  sel.innerHTML = "";
+
+  const head = document.createElement("option");
+  head.disabled = true;
+  head.textContent = "📁 내 커스텀 업로드 리스트";
+  sel.appendChild(head);
+
+  customLists.forEach(list => {
+    const opt = document.createElement("option");
+    opt.value = list.id;
+    opt.textContent = `|__ ${list.title}    (${list.items.length}개)`;
+    if (list.id === currentListId) opt.selected = true;
+    sel.appendChild(opt);
+  });
+
+  // Separator, then fixed review / pass lists (outside the custom group)
+  const sep = document.createElement("option");
+  sep.disabled = true;
+  sep.textContent = "──────────────";
+  sel.appendChild(sep);
+
+  [VIRTUAL_REVIEW, VIRTUAL_PASSED].forEach(id => {
+    const v = buildVirtualList(id);
+    const opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = `${v.title}(${v.items.length})`;
+    if (id === currentListId) opt.selected = true;
+    sel.appendChild(opt);
+  });
+
+  if (customLists.length === 0 && !isVirtualId(currentListId)) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "업로드된 커스텀 리스트 없음";
+    opt.selected = true;
+    sel.insertBefore(opt, sel.firstChild);
+  }
+}
+
+function getCurrentList() {
+  if (isVirtualId(currentListId)) return buildVirtualList(currentListId);
+  return customLists.find(l => l.id === currentListId) || customLists[0] || null;
+}
+
+// [MD-TTS-BEGIN] 📱 MacroDroid 폰 TTS (영어 공부 앱과 동일 트리거). 기본 OFF
+const MACRODROID_TTS_URL = "https://trigger.macrodroid.com/d3dddfe1-5870-4efa-b864-7322657885a8/even_tts";
+let mdQueue = [];
+let mdTimer = null;
+let soundOn = false; // 🔊 음성출력: 앱을 열면 항상 OFF로 시작
+// 카드 원문에서 영어 예문 최대 2개만 뽑습니다. 헤더(품사 [..])와 한글 해석은 제외하고, 슬래시(/)는 뺍니다.
+function extractExampleSentences(raw) {
+  const out = [];
+  String(raw || "").split("\n").forEach(line => {
+    if (out.length >= 2) return;
+    const m = line.match(/^\s*[12]\.\s+(.+)$/);
+    if (!m) return;
+    const body = m[1].trim();
+    if (/[\[\]가-힣]/.test(body)) return;
+    const clean = body.replace(/\//g, "").replace(/\s+/g, " ").trim();
+    if (clean) out.push(clean);
+  });
+  return out;
+}
+function sendToMacroDroid(text) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (!clean) return;
+  const url = MACRODROID_TTS_URL + "?text=" + encodeURIComponent(clean);
+  try {
+    fetch(url, { mode: "no-cors", cache: "no-store" }).catch(err => {
+      console.warn("[MacroDroid] 전송 실패:", err);
+    });
+  } catch (e) {
+    console.warn("[MacroDroid] 전송 오류:", e && e.message || e);
+  }
+}
+// 문장을 한 줄씩 순서대로 보냅니다. 줄 사이 간격은 읽는 시간만큼 둡니다.
+function mdPumpMacroDroid() {
+  mdTimer = null;
+  const text = mdQueue.shift();
+  if (!text) return;
+  sendToMacroDroid(text);
+  const wait = Math.max(1500, text.split(" ").length * 450);
+  mdTimer = setTimeout(mdPumpMacroDroid, wait);
+}
+function speakViaMacroDroid(list) {
+  mdQueue = [];
+  if (mdTimer) { clearTimeout(mdTimer); mdTimer = null; }
+  list.forEach(t => mdQueue.push(t));
+  mdPumpMacroDroid();
+}
+// 현재 카드의 영어 예문 2개를 읽습니다. 음성출력이 OFF면 아무것도 하지 않습니다.
+function speakCurrentCard(item) {
+  if (!soundOn || !item) return;
+  const list = extractExampleSentences(item.raw);
+  if (list.length) speakViaMacroDroid(list);
+}
+// 음성출력 ON/OFF. OFF가 되면 대기 중인 문장을 모두 멈춥니다.
+function setSoundOn(on) {
+  soundOn = !!on;
+  if (!soundOn) {
+    mdQueue = [];
+    if (mdTimer) { clearTimeout(mdTimer); mdTimer = null; }
+  }
+  const b = document.getElementById("btnSound");
+  if (b) {
+    b.textContent = soundOn ? "🔊 음성 ON" : "🔊 음성 OFF";
+    b.classList.toggle("primary", soundOn);
+  }
+}
+// [MD-TTS-END]
+function renderItem() {
+  renderCourseDropdown();
+  updateActionButtons();
+  const listObj = getCurrentList();
+  if (listObj && listObj.virtual && listObj.items.length === 0) {
+    $("hudTitle").textContent = `[${listObj.title}] 비어 있음`;
+    $("hudContent").textContent = listObj.id === VIRTUAL_REVIEW
+      ? "복습함이 비어 있습니다. R1 2탭(⭐)으로 단어를 추가해 주세요."
+      : "패스함이 비어 있습니다. R1 롱프레스(✅)로 단어를 패스해 주세요.";
+    $("wordCardDetail").textContent = "비어 있음";
+    return;
+  }
+  if (!listObj || !listObj.items || listObj.items.length === 0) {
+    $("hudTitle").textContent = "[커스텀 리스트] #0 / 0";
+    $("hudContent").textContent = "우측 상단 [📁 단어장 업로드] 버튼을 눌러 문서를 추가해주세요.\n업로드 시 '옥스포트3000_(1~100)' 형태로 목록에 등록됩니다.";
+    $("wordCardDetail").textContent = "업로드된 문서가 없습니다.";
+    return;
+  }
+
+  // Filter items not passed
+  const activeItems = activeItemsOf(listObj);
+  if (activeItems.length === 0) {
+    $("hudTitle").textContent = `[${listObj.title}] 완료! 🎉`;
+    $("hudContent").textContent = listObj.virtual ? "이 목록에 표시할 항목이 없습니다." : "이 리스트의 모든 항목을 학습(패스)하셨습니다! 🎉";
+    $("wordCardDetail").textContent = "모든 항목 학습 완료";
+    return;
+  }
+
+  if (currentIndex >= activeItems.length) currentIndex = 0;
+  if (currentIndex < 0) currentIndex = activeItems.length - 1;
+
+  const item = activeItems[currentIndex];
+  const shownNum = listObj.virtual ? `#${item.num} · ${item.listTitle || ""}` : `#${item.num}`;
+  $("hudTitle").textContent = `[${listObj.title}] ${shownNum} (${currentIndex + 1}/${activeItems.length})`;
+  $("hudContent").textContent = displayChunked(item.raw);
+  $("wordCardDetail").textContent = displayChunked(item.raw);
+}
+
+$("selectCourse").onchange = (e) => {
+  currentListId = e.target.value;
+  localStorage.setItem("g2_current_list_id", currentListId);
+  currentIndex = resumeIndexFor(getCurrentList());
+  renderItem();
+  const curList = getCurrentList();
+  if (curList) speakCurrentCard(activeItemsOf(curList)[currentIndex]);
+};
+
+function nextItem() {
+  const listObj = getCurrentList();
+  if (!listObj) return;
+  const activeItems = activeItemsOf(listObj);
+  if (activeItems.length === 0) return;
+  // Save the word we finish (custom lists only); the next visit starts after it
+  if (!listObj.virtual) {
+    listProgress[listObj.id] = Number(activeItems[currentIndex].num);
+    localStorage.setItem("g2_list_progress", JSON.stringify(listProgress));
+  }
+  currentIndex = (currentIndex + 1) % activeItems.length;
+  renderItem();
+  persistVirtualPosition();
+  speakCurrentCard(activeItemsOf(getCurrentList())[currentIndex]);
+}
+
+function unreviewCurrent() {
+  const listObj = getCurrentList();
+  if (!listObj) return;
+  const activeItems = activeItemsOf(listObj);
+  if (activeItems.length === 0) return;
+  const item = activeItems[currentIndex];
+  reviewWords = reviewWords.filter(x => !sameWord(x, item.raw));
+  localStorage.setItem("g2_word_review", JSON.stringify(reviewWords));
+  renderCourseDropdown();
+  renderItem();
+  persistVirtualPosition();
+}
+
+function unpassCurrent() {
+  const listObj = getCurrentList();
+  if (!listObj) return;
+  const activeItems = activeItemsOf(listObj);
+  if (activeItems.length === 0) return;
+  const item = activeItems[currentIndex];
+  passedWords = passedWords.filter(x => !sameWord(x, item.raw));
+  localStorage.setItem("g2_word_passed", JSON.stringify(passedWords));
+  renderCourseDropdown();
+  renderItem();
+  persistVirtualPosition();
+}
+
+// Clear the whole 복습함 or 패스함 (asks first). Only that list is cleared, and its resume position too
+function clearVirtualList() {
+  const inReview = currentListId === VIRTUAL_REVIEW;
+  const inPass = currentListId === VIRTUAL_PASSED;
+  if (!inReview && !inPass) return;
+  const name = inReview ? "복습함" : "패스함";
+  const count = inReview ? reviewWords.length : passedWords.length;
+  if (count === 0) { alert(`${name}이(가) 비어 있습니다.`); return; }
+  if (!confirm(`${name} ${count}개를 모두 지울까요?`)) return;
+  if (inReview) {
+    reviewWords = [];
+    localStorage.setItem("g2_word_review", JSON.stringify(reviewWords));
+  } else {
+    passedWords = [];
+    localStorage.setItem("g2_word_passed", JSON.stringify(passedWords));
+  }
+  delete virtualProgress[currentListId];
+  localStorage.setItem(VIRTUAL_PROGRESS_KEY, JSON.stringify(virtualProgress));
+  currentIndex = 0;
+  renderCourseDropdown();
+  renderItem();
+}
+
+function updateActionButtons() {
+  const inReview = currentListId === VIRTUAL_REVIEW;
+  const inPass = currentListId === VIRTUAL_PASSED;
+  $("btnReview").textContent = inReview ? "↩️ 복습 해제" : "⭐ 복습";
+  $("btnPass").textContent = inPass ? "↩️ 패스 해제" : "✅ 패스";
+  const bc = $("btnClear");
+  bc.style.display = (inReview || inPass) ? "" : "none";
+  bc.textContent = "🗑 초기화";
+}
+
+function addReview() {
+  if (currentListId === VIRTUAL_REVIEW) return unreviewCurrent();
+  const listObj = getCurrentList();
+  if (!listObj) return;
+  const activeItems = activeItemsOf(listObj);
+  if (activeItems.length === 0) return;
+  const item = activeItems[currentIndex];
+  if (!hasWord(reviewWords, item.raw)) {
+    reviewWords.push(item.raw);
+    localStorage.setItem("g2_word_review", JSON.stringify(reviewWords));
+    alert(`⭐ #${item.num} 복습함에 추가되었습니다.`);
+  }
+  nextItem();
+}
+
+function addPass() {
+  if (currentListId === VIRTUAL_PASSED) return unpassCurrent();
+  const listObj = getCurrentList();
+  if (!listObj) return;
+  const activeItems = activeItemsOf(listObj);
+  if (activeItems.length === 0) return;
+  const item = activeItems[currentIndex];
+  if (!hasWord(passedWords, item.raw)) {
+    passedWords.push(item.raw);
+    reviewWords = reviewWords.filter(x => !sameWord(x, item.raw));
+    localStorage.setItem("g2_word_passed", JSON.stringify(passedWords));
+    localStorage.setItem("g2_word_review", JSON.stringify(reviewWords));
+    alert(`✅ #${item.raw.slice(0, 15)}... 패스(외움) 처리되었습니다.`);
+  }
+  nextItem();
+}
+
+$("btnNext").onclick = nextItem;
+$("btnReview").onclick = addReview;
+$("btnPass").onclick = addPass;
+$("btnClear").onclick = clearVirtualList;
+$("btnSound").onclick = () => setSoundOn(!soundOn);
+setSoundOn(false); // 앱을 열면 항상 OFF
+
+// R1 ring mapping buttons
+$("btnTap1").onclick = nextItem;      // R1 1탭: 다음 문장
+$("btnTap2").onclick = addReview;     // R1 2탭: 복습함 추가
+$("btnLongPress").onclick = addPass;  // R1 롱프레스: 패스
+
+// Custom upload modal
+$("btnOpenUpload").onclick = () => { $("secUpload").style.display = "block"; };
+$("btnCloseUpload").onclick = () => { $("secUpload").style.display = "none"; };
+
+let uploadedFileName = "";
+$("fileUpload").onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  uploadedFileName = file.name.replace(/\.[^/.]+$/, ""); // strip extension e.g. 옥스포트3000_(1~100)
+  $("inputListName").value = uploadedFileName;
+  const reader = new FileReader();
+  reader.onload = (evt) => { $("textUpload").value = evt.target.result; };
+  reader.readAsText(file);
+};
+
+$("btnSaveCustom").onclick = () => {
+  const txt = $("textUpload").value.trim();
+  const listName = $("inputListName").value.trim() || uploadedFileName || "커스텀 문서 리스트";
+  if (!txt) { alert("업로드할 텍스트 내용이 없습니다."); return; }
+  
+  // Parse by #N or split blocks
+  const rawParts = txt.split(/(?=^\s*#?\d+\.?\s+[^\n]*\[[^\]\n]*\]\s*$)/m);  // header line = "N. word [품사]" or "#N word [품사]"
+  const parsedItems = [];
+  let idx = 1;
+  for (let p of rawParts) {
+    p = p.trim();
+    if (!p) continue;
+    const m = p.match(/^\s*#?(\d+)/);
+    const num = m ? parseInt(m[1], 10) : idx;   // keep numbers written in the file (e.g. 101. among)
+    parsedItems.push({
+      num: num,
+      header: `#${num}`,
+      raw: p
+    });
+    idx++;
+  }
+
+  // Same list name already exists -> replace it (no duplicates); otherwise append as a new list
+  const existing = customLists.find(l => l.title === listName);
+  const listId = existing ? existing.id : "list_" + Date.now();
+  const newList = { id: listId, title: listName, items: parsedItems };
+  if (existing) {
+    customLists = customLists.map(l => l.id === listId ? newList : l);
+  } else {
+    customLists.push(newList);
+  }
+  localStorage.setItem("g2_custom_lists", JSON.stringify(customLists));
+  currentListId = listId;
+  localStorage.setItem("g2_current_list_id", currentListId);
+  uploadedFileName = "";
+
+  alert(`📁 "${listName}" (${parsedItems.length}개 항목) 리스트가 커스텀 목록에 ${existing ? "갱신" : "추가"}되었습니다!`);
+  $("secUpload").style.display = "none";
+  $("textUpload").value = "";
+  $("inputListName").value = "";
+  initApp();
+};
+
+// Multi-API settings popup
+$("btnSettings").onclick = () => {
+  $("settings").style.display = "block";
+  $("model").value = settings.model || "gemini-3.5-flash-lite";
+  renderKeyList();
+};
+$("btnCloseSettings").onclick = () => { $("settings").style.display = "none"; };
+
+let keysRevealed = false;
+$("btnRevealKeys").onclick = () => {
+  keysRevealed = !keysRevealed;
+  $("btnRevealKeys").textContent = keysRevealed ? "숨기기" : "보기";
+  renderKeyList();
+};
+
+let apiKeyTextShown = false;
+$("btnShowKey").onclick = () => {
+  apiKeyTextShown = !apiKeyTextShown;
+  const ta = $("apiKey");
+  if (apiKeyTextShown) {
+    ta.style.webkitTextSecurity = "none";
+    $("btnShowKey").textContent = "숨기기";
+  } else {
+    ta.style.webkitTextSecurity = "disc";
+    $("btnShowKey").textContent = "보기";
+  }
+};
+
+function renderKeyList() {
+  const list = $("keyList");
+  list.innerHTML = "";
+  const keys = settings.keys || [];
+  $("keyCount").textContent = `(총 ${keys.length}개)`;
+  $("keyBadge").textContent = keys.length > 0 ? `API (${keys.length})` : "API";
+
+  if (keys.length === 0) {
+    list.innerHTML = `<div style="color:var(--sub);font-size:12px;padding:6px">등록된 API 키가 없습니다.</div>`;
+    return;
+  }
+
+  keys.forEach((k, idx) => {
+    const masked = keysRevealed ? k : (k.slice(0, 6) + "..." + k.slice(-4));
+    const div = document.createElement("div");
+    div.className = "keyitem";
+    div.innerHTML = `<span class="keybadge">키 ${idx+1}</span><span style="font-family:monospace">${masked}</span><button class="danger" style="padding:2px 6px;font-size:11px" onclick="removeKey(${idx})">삭제</button>`;
+    list.appendChild(div);
+  });
+}
+
+window.removeKey = function(idx) {
+  settings.keys.splice(idx, 1);
+  renderKeyList();
+};
+
+$("btnAddKey").onclick = () => {
+  const raw = $("apiKey").value.trim();
+  if (!raw) return;
+  const newKeys = raw.split(/[\n,\s]+/).map(k => k.trim()).filter(k => k.length > 5);
+  if (!settings.keys) settings.keys = [];
+  for (let k of newKeys) {
+    if (!settings.keys.includes(k)) settings.keys.push(k);
+  }
+  $("apiKey").value = "";
+  renderKeyList();
+  alert(`${newKeys.length}개의 키가 추가되었습니다.`);
+};
+
+$("btnSaveSettings").onclick = () => {
+  settings.model = $("model").value.trim() || "gemini-3.5-flash-lite";
+  localStorage.setItem("g2_word_settings", JSON.stringify(settings));
+  $("settings").style.display = "none";
+  renderKeyList();
+  alert("설정이 저장되었습니다.");
+};
+
+// Keyboard navigation
+window.onkeydown = (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
+  if (e.code === "Space" || e.code === "ArrowRight") {
+    e.preventDefault();
+    nextItem();
+  }
+};
+
+// Initial run
+initApp();
+</script>
+</body>
+</html>
