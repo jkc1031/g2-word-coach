@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Even G2 스탠포드 단어 코치 v1.1.23</title>
+<title>Even G2 스탠포드 단어 코치 v1.1.24</title>
 <style>
 :root { --bg:#0b0e14; --card:#151922; --line:#263040; --txt:#e5e9f0; --sub:#8b96a8; --acc:#34d399; --warn:#f87171; }
 * { box-sizing: border-box; }
@@ -52,7 +52,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
 </head>
 <body>
 <header>
-  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.23</span></h1>
+  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.24</span></h1>
   <div style="display:flex;gap:8px;align-items:center">
     <span id="batteryBadge" title="이븐 G2 안경 배터리" style="font-size:12px;font-weight:700;color:#94a3b8;padding:6px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap">🔋 --%</span>
     <button id="btnSettings" class="primary" title="설정 열기" style="font-size:12px;padding:6px 10px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:5px">⚙ <span id="keyBadge">API</span></button>
@@ -71,7 +71,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
       </div>
     </div>
     <div class="hud-box">
-      <div class="hud-top">
+      <div class="hud-top" style="display:none">
         <span id="hudTitle">[커스텀] 대기중</span>
         <span id="hudState">R1 1탭: 다음 | 2탭: 복습 | 롱프레스: 패스</span>
       </div>
@@ -256,8 +256,19 @@ function chunkKorean(body){
   return out.join(" ").replace(/ \/ /g, " / ");
 }
 // Display text: slash chunks on English example lines AND Korean translation lines; headers untouched
+function mergeHeaderMeaning(raw){
+  const src = String(raw || "").split("\n");
+  const out = [];
+  for (let i = 0; i < src.length; i++) {
+    const m = src[i].match(/^\s*(#\d+\s+.+)$/);
+    const next = src[i + 1] !== undefined ? src[i + 1].match(/^\s*-\s*뜻\s*\/\s*발음:\s*(.+)$/) : null;
+    if (m && next) { out.push(m[1].trim() + " : " + next[1].trim()); i++; }
+    else out.push(src[i]);
+  }
+  return out.join("\n");
+}
 function displayChunked(raw){
-  return String(raw || "").split("\n").map(line => {
+  return mergeHeaderMeaning(raw).split("\n").map(line => {
     const en = line.match(/^(\s*\d+\.\s+)(.+)$/);
     if (en) {
       const body = en[2];
@@ -458,11 +469,10 @@ function showToast(msg){   // 폰 화면 하단에 1초만 떴다가 사라지�
 }
 let glassNotice = "";   // 복습/패스 직후 다음 카드 맨 위에 한 번만 붙는 짧은 알림
 function glassesText(){
-  const title = ($("hudTitle").textContent || "").trim();
   const body = ($("wordCardDetail").textContent || "").split("\n").map(l => l.trim()).filter(Boolean).join("\n");
   const head = glassNotice ? glassNotice + "\n" : "";
   glassNotice = "";
-  return head + title + "\n" + body;
+  return head + body;
 }
 function glassesSend(force){
   if (window.G2 && typeof window.G2.show === "function") window.G2.show(glassesText(), force);
