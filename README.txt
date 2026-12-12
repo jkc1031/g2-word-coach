@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.21
+Even G2 Stanford Word Coach v1.1.22
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,8 @@ Even G2 Stanford Word Coach v1.1.21
 - Multi-API key pool support
 
 [Change history]
+v1.1.22
+- R1 2탭 (review) and long press (pass): phone alert popups removed; a short notice is shown at top of the next glasses card and moves on immediately
 v1.1.21
 - Glasses: normal card text sent in full, no page split (same as English coach original text). Page split removed.
 - R1 mapping restored: 1탭 next word, 2탭 review add, long press pass
