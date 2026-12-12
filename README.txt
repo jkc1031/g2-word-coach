@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.19
+Even G2 Stanford Word Coach v1.1.21
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,12 @@ Even G2 Stanford Word Coach v1.1.19
 - Multi-API key pool support
 
 [Change history]
+v1.1.21
+- Glasses: normal card text sent in full, no page split (same as English coach original text). Page split removed.
+- R1 mapping restored: 1탭 next word, 2탭 review add, long press pass
+v1.1.20
+- Glasses: full card text split into pages (max 200 chars), [n/m] shown
+- R1 1탭: next page of same card, then next word. 2탭: previous page, then review add (first page)
 v1.1.19
 - Glasses text: removed 6-line / 260-char limit; full card (title + all lines) is sent
 v1.1.18
