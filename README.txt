@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.18
+Even G2 Stanford Word Coach v1.1.19
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,8 @@ Even G2 Stanford Word Coach v1.1.18
 - Multi-API key pool support
 
 [Change history]
+v1.1.19
+- Glasses text: removed 6-line / 260-char limit; full card (title + all lines) is sent
 v1.1.18
 - Added Even G2 glasses SDK connection (same method as g2-english-coach): waitForEvenAppBridge, startup page, textContainerUpgrade (150ms throttle, 2.5s timeout)
 - Glasses screen now updates on every card change (title + card text, max 260 chars, 6 lines)
