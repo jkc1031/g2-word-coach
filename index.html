@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Even G2 스탠포드 단어 코치 v1.1.22</title>
+<title>Even G2 스탠포드 단어 코치 v1.1.23</title>
 <style>
 :root { --bg:#0b0e14; --card:#151922; --line:#263040; --txt:#e5e9f0; --sub:#8b96a8; --acc:#34d399; --warn:#f87171; }
 * { box-sizing: border-box; }
@@ -52,7 +52,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
 </head>
 <body>
 <header>
-  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.22</span></h1>
+  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.23</span></h1>
   <div style="display:flex;gap:8px;align-items:center">
     <span id="batteryBadge" title="이븐 G2 안경 배터리" style="font-size:12px;font-weight:700;color:#94a3b8;padding:6px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap">🔋 --%</span>
     <button id="btnSettings" class="primary" title="설정 열기" style="font-size:12px;padding:6px 10px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:5px">⚙ <span id="keyBadge">API</span></button>
@@ -443,6 +443,19 @@ function renderItem() {
 }
 
 // [G2-TEXT-BEGIN] 안경 화면 문구: 웹 HUD 제목 + 원문 카드 전체를 제한 없이 그대로 보냅니다 (공부앱 원문 전송 방식과 동일)
+function showToast(msg){   // 폰 화면 하단에 1초만 떴다가 사라지는 알림 (확인 버튼 없음)
+  let t = document.getElementById("g2Toast");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "g2Toast";
+    t.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(15,23,42,.92);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9999;pointer-events:none;opacity:0;transition:opacity .2s;max-width:90%;text-align:center";
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = "1";
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => { t.style.opacity = "0"; }, 1000);
+}
 let glassNotice = "";   // 복습/패스 직후 다음 카드 맨 위에 한 번만 붙는 짧은 알림
 function glassesText(){
   const title = ($("hudTitle").textContent || "").trim();
@@ -553,7 +566,8 @@ function addReview() {
   if (!hasWord(reviewWords, item.raw)) {
     reviewWords.push(item.raw);
     localStorage.setItem("g2_word_review", JSON.stringify(reviewWords));
-    glassNotice = `⭐ #${item.num} 복습 추가됨`;   // 팝업 없이 안경 화면 상단에 한 번만 표시
+    glassNotice = `⭐ #${item.num} 복습 추가됨`;
+    showToast(glassNotice);   // 팝업 없이 안경 화면 상단에 한 번만 표시
   }
   nextItem();
 }
@@ -570,7 +584,8 @@ function addPass() {
     reviewWords = reviewWords.filter(x => !sameWord(x, item.raw));
     localStorage.setItem("g2_word_passed", JSON.stringify(passedWords));
     localStorage.setItem("g2_word_review", JSON.stringify(reviewWords));
-    glassNotice = `✅ #${item.num} 패스(외움) 처리됨`;   // 팝업 없이 안경 화면 상단에 한 번만 표시
+    glassNotice = `✅ #${item.num} 패스(외움) 처리됨`;
+    showToast(glassNotice);   // 팝업 없이 안경 화면 상단에 한 번만 표시
   }
   nextItem();
 }
