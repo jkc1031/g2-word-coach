@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.25
+Even G2 Stanford Word Coach v1.1.26
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,8 @@ Even G2 Stanford Word Coach v1.1.25
 - Multi-API key pool support
 
 [Change history]
+v1.1.26
+- Glasses text wrapped at 65 columns per line (navi app method: ASCII 1, non-ASCII 2, word-aware break). Web card unchanged.
 v1.1.25
 - Restored top title line and R1 hint line (web HUD and glasses title)
 - Hid "- 어원/팁" line on card (display only)

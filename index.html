@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Even G2 스탠포드 단어 코치 v1.1.25</title>
+<title>Even G2 스탠포드 단어 코치 v1.1.26</title>
 <style>
 :root { --bg:#0b0e14; --card:#151922; --line:#263040; --txt:#e5e9f0; --sub:#8b96a8; --acc:#34d399; --warn:#f87171; }
 * { box-sizing: border-box; }
@@ -52,7 +52,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
 </head>
 <body>
 <header>
-  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.25</span></h1>
+  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.26</span></h1>
   <div style="display:flex;gap:8px;align-items:center">
     <span id="batteryBadge" title="이븐 G2 안경 배터리" style="font-size:12px;font-weight:700;color:#94a3b8;padding:6px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap">🔋 --%</span>
     <button id="btnSettings" class="primary" title="설정 열기" style="font-size:12px;padding:6px 10px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:5px">⚙ <span id="keyBadge">API</span></button>
@@ -469,12 +469,54 @@ function showToast(msg){   // 폰 화면 하단에 1초만 떴다가 사라지�
   t._tm = setTimeout(() => { t.style.opacity = "0"; }, 1000);
 }
 let glassNotice = "";   // 복습/패스 직후 다음 카드 맨 위에 한 번만 붙는 짧은 알림
+// v1.1.26: 안경 한 줄 글자 수 (navi 앱과 같은 방식: 영문/숫자 1칸, 한글 등 2칸 기준, 단어 단위로 줄바꿈)
+const GLASSES_WRAP_CHARS = 65;
+function textWidthUnits(str){
+  let n = 0;
+  for (let i = 0; i < str.length; i++) n += str.charCodeAt(i) > 127 ? 2 : 1;
+  return n;
+}
+function sliceWordByWidth(word, maxUnits){
+  const parts = [];
+  let cur = "", curW = 0;
+  for (let i = 0; i < word.length; i++) {
+    const ch = word.charAt(i);
+    const w = word.charCodeAt(i) > 127 ? 2 : 1;
+    if (curW + w > maxUnits) { parts.push(cur); cur = ""; curW = 0; }
+    cur += ch; curW += w;
+  }
+  return { parts, rest: cur };
+}
+function wrapTextLines(rawText, maxChars){
+  const result = [];
+  const paragraphs = String(rawText || "").split("\n");
+  for (const paragraph of paragraphs) {
+    if (textWidthUnits(paragraph) <= maxChars) { result.push(paragraph); continue; }
+    const indent = paragraph.match(/^\s*/)[0];
+    const words = paragraph.slice(indent.length).split(" ").filter(w => w.length > 0);
+    let line = indent;
+    for (const word of words) {
+      if (textWidthUnits(word) > maxChars) {
+        if (line.trim()) result.push(line);
+        const sl = sliceWordByWidth(word, maxChars);
+        for (const p of sl.parts) result.push(p);
+        line = sl.rest;
+        continue;
+      }
+      const cand = line.trim() ? line + " " + word : line + word;
+      if (textWidthUnits(cand) <= maxChars) line = cand;
+      else { result.push(line); line = word; }
+    }
+    if (line.trim()) result.push(line);
+  }
+  return result;
+}
 function glassesText(){
   const title = ($("hudTitle").textContent || "").trim();
   const body = ($("wordCardDetail").textContent || "").split("\n").map(l => l.trim()).filter(Boolean).join("\n");
   const head = glassNotice ? glassNotice + "\n" : "";
   glassNotice = "";
-  return head + title + "\n" + body;
+  return wrapTextLines(head + title + "\n" + body, GLASSES_WRAP_CHARS).join("\n");
 }
 function glassesSend(force){
   if (window.G2 && typeof window.G2.show === "function") window.G2.show(glassesText(), force);
