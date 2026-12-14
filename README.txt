@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.26
+Even G2 Stanford Word Coach v1.1.27
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,12 @@ Even G2 Stanford Word Coach v1.1.26
 - Multi-API key pool support
 
 [Change history]
+v1.1.27
+- R1 ring: 1탭 next card, 2탭 previous card (first card wraps to last). ⭐ review and ✅ pass are phone (web button) only.
+- R1 long press: glasses mic opens while held, release sends the question to Gemini (audio WAV). Answer uses the current card if related, otherwise general English knowledge.
+- Voice states on glasses: listening / thinking / answered. Long answers split into pages (6 lines each); 1탭 next page, 2탭 previous page or back to card.
+- Web: 🎙 질문 button = press once to start listening, press again to send.
+- Note: R1 event codes follow the study app; confirm on the real device.
 v1.1.26
 - Glasses text wrapped at 65 columns per line (navi app method: ASCII 1, non-ASCII 2, word-aware break). Web card unchanged.
 v1.1.25
