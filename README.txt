@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.33
+Even G2 Stanford Word Coach v1.1.35
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,16 @@ Even G2 Stanford Word Coach v1.1.33
 - Multi-API key pool support
 
 [Change history]
+v1.1.35
+- 예문 순서 반전 기능 추가: 상단 🔁 버튼으로 '영어 먼저'와 '한글 직독직해 먼저'를 전환합니다.
+- 반전 모드: 한글 직독직해 줄이 먼저, 영어 원문이 괄호 안에 뒤따릅니다. (데이터의 한글 해석은 이미 슬래시로 끊겨 있어 그대로 사용)
+- 선택한 순서는 저장되어 앱을 다시 열어도 유지됩니다. 웹 카드와 안경 화면에 같이 적용됩니다.
+
+v1.1.34
+- 안경 화면: IPA 발음기호 대신 한글 발음 표시 (예: [엑티비티]). 이븐 G2 글꼴이 IPA를 그리지 못하기 때문입니다.
+- 100단어 한글 발음 표 추가 (KO_PRON). 표에 없는 단어는 기존 방식(v1.1.33)으로 표시합니다.
+- 웹 카드의 사전 발음기호는 그대로 유지합니다.
+
 v1.1.33
 - Glasses display: IPA pronunciation symbols that the G2 font cannot draw were disappearing (e.g. [əˈkwaɪər] showed as [kwa r]).
 - Inside [ ] only, IPA is converted to easy English spelling before sending to the glasses (e.g. [uh-kwaier], [uh-kraws]). Web card is unchanged.
