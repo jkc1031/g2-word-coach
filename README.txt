@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.32
+Even G2 Stanford Word Coach v1.1.33
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,10 @@ Even G2 Stanford Word Coach v1.1.32
 - Multi-API key pool support
 
 [Change history]
+v1.1.33
+- Glasses display: IPA pronunciation symbols that the G2 font cannot draw were disappearing (e.g. [əˈkwaɪər] showed as [kwa r]).
+- Inside [ ] only, IPA is converted to easy English spelling before sending to the glasses (e.g. [uh-kwaier], [uh-kraws]). Web card is unchanged.
+- Stress marks become hyphens between syllables; ordinary English words are never changed.
 v1.1.32
 - Listening (long press) status line now shows a live volume meter: "🎙 듣는 중 (손을 떼면 전송) ||||...." (8 cells).
 - Level = RMS of each mic PCM chunk x4 (same method as the English coach app), decays 0.85 per 150ms.

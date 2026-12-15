@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Even G2 스탠포드 단어 코치 v1.1.32</title>
+<title>Even G2 스탠포드 단어 코치 v1.1.33</title>
 <style>
 :root { --bg:#0b0e14; --card:#151922; --line:#263040; --txt:#e5e9f0; --sub:#8b96a8; --acc:#34d399; --warn:#f87171; }
 * { box-sizing: border-box; }
@@ -52,7 +52,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
 </head>
 <body>
 <header>
-  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.32</span></h1>
+  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.33</span></h1>
   <div style="display:flex;gap:8px;align-items:center">
     <span id="batteryBadge" title="이븐 G2 안경 배터리" style="font-size:12px;font-weight:700;color:#94a3b8;padding:6px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap">🔋 --%</span>
     <button id="btnSettings" class="primary" title="설정 열기" style="font-size:12px;padding:6px 10px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:5px">⚙ <span id="keyBadge">API</span></button>
@@ -511,6 +511,28 @@ function wrapTextLines(rawText, maxChars){
   }
   return result;
 }
+// v1.1.33: 이븐 G2 안경 글꼴에 없는 국제 발음 기호(IPA)를 쉬운 영문 표기로 바꿉니다.
+// 안경으로 보낼 때만, 대괄호 [ ] 안의 발음 표기에만 적용합니다. 웹 원문은 그대로입니다.
+const GLASSES_PRON_MAP = [
+  ["t\u0283", "ch"], ["d\u0292", "j"],
+  ["a\u026A", "ai"], ["e\u026A", "ay"], ["\u0254\u026A", "oy"],
+  ["a\u028A", "ow"], ["o\u028A", "oh"],
+  ["\u026A\u0259", "ear"], ["\u025B\u0259", "air"], ["\u028A\u0259", "oor"],
+  ["\u025Cr", "ur"], ["\u025Dr", "ur"], ["\u025D", "ur"], ["\u025C", "ur"], ["\u025A", "er"],
+  ["\u0259r", "er"],
+  ["\u0259", "uh"], ["\u026A", "i"], ["\u028A", "oo"], ["\u0254", "aw"], ["\u0252", "o"],
+  ["\u0251", "a"], ["\u00E6", "a"], ["\u025B", "e"], ["\u028C", "u"],
+  ["\u03B8", "th"], ["\u00F0", "th"], ["\u0283", "sh"], ["\u0292", "zh"],
+  ["\u014B", "ng"], ["\u0261", "g"], ["\u0279", "r"], ["\u027E", "t"],
+  ["\u02C8", "-"], ["\u02CC", "-"], ["\u02D0", ""]
+];
+function glassesPron(text){
+  return String(text || "").replace(/\[[^\]]*\]/g, (seg) => {
+    let out = seg;
+    for (const [from, to] of GLASSES_PRON_MAP) out = out.split(from).join(to);
+    return out.replace(/-{2,}/g, "-").replace(/\[-/g, "[");
+  });
+}
 function glassesText(){
   const title = ($("hudTitle").textContent || "").trim();
   const body = ($("wordCardDetail").textContent || "").split("\n").map(l => l.trim()).filter(Boolean).join("\n");
@@ -519,7 +541,7 @@ function glassesText(){
   return wrapTextLines(head + title + "\n" + body, GLASSES_WRAP_CHARS).join("\n");
 }
 function glassesSend(force){
-  if (window.G2 && typeof window.G2.show === "function") window.G2.show(window.voiceView || glassesText(), force);
+  if (window.G2 && typeof window.G2.show === "function") window.G2.show(glassesPron(window.voiceView || glassesText()), force);
 }
 // 카드가 바뀔 때마다 웹 화면과 같은 내용을 안경으로 보냅니다.
 const renderItemCore = renderItem;
