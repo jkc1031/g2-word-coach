@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.29
+Even G2 Stanford Word Coach v1.1.30
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,9 @@ Even G2 Stanford Word Coach v1.1.29
 - Multi-API key pool support
 
 [Change history]
+v1.1.30
+- Long press (listening/thinking): the status line is shown at the top, followed by the full original card. The 5-line limit was removed.
+- Cleanup: removed the VOICE_CARD_LINES constant and the separator line.
 v1.1.29
 - Answer pages: 1탭 next page (last page wraps to first), 2탭 previous page (first page wraps to last).
 - Long press on an answer page returns to the original card (no new question from the answer page). Ask a new question from the card.
