@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Even G2 스탠포드 단어 코치 v1.1.30</title>
+<title>Even G2 스탠포드 단어 코치 v1.1.32</title>
 <style>
 :root { --bg:#0b0e14; --card:#151922; --line:#263040; --txt:#e5e9f0; --sub:#8b96a8; --acc:#34d399; --warn:#f87171; }
 * { box-sizing: border-box; }
@@ -52,7 +52,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
 </head>
 <body>
 <header>
-  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.30</span></h1>
+  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.32</span></h1>
   <div style="display:flex;gap:8px;align-items:center">
     <span id="batteryBadge" title="이븐 G2 안경 배터리" style="font-size:12px;font-weight:700;color:#94a3b8;padding:6px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap">🔋 --%</span>
     <button id="btnSettings" class="primary" title="설정 열기" style="font-size:12px;padding:6px 10px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:5px">⚙ <span id="keyBadge">API</span></button>
@@ -927,6 +927,10 @@ async function g2SendText(text) {
 const voiceQa = { status: "idle", title: "", body: "", answer: "", pages: [], page: 0 };
 const VOICE_PAGE_LINES = 10;   // 안경 화면 한 페이지 답변 줄 수
 let voiceChunks = [];
+// [v1.1.32] 듣는 중 볼륨미터: 음성 조각의 RMS를 0~1로 저장 (영어 공부앱 measurePcmLevel 방식)
+var voiceMicLevel = 0;
+var voiceMeterTimer = null;
+var voiceLastMeterPush = 0;
 let voiceKeyCursor = 0;
 let voiceLastStartAt = 0;
 
@@ -936,9 +940,12 @@ function voiceBusy() { return voiceQa.status === "listening" || voiceQa.status =
 function voiceRefresh() {
   const hs = document.getElementById("hudState");
   if (voiceQa.status === "listening") {
-    window.voiceView = voiceOverlay(["🎙 듣는 중 (손을 떼면 전송)"]);
-    if (hs) hs.textContent = "🎙 듣는 중 (손을 떼면 전송)";
+    const line = voiceMeterLine();
+    window.voiceView = voiceOverlay([line]);
+    if (hs) hs.textContent = line;
+    startVoiceMeter();
   } else if (voiceQa.status === "thinking") {
+    stopVoiceMeter();
     window.voiceView = voiceOverlay(["🤔 답변 만드는 중..."]);
     if (hs) hs.textContent = "🤔 답변 생성 중";
   } else if (voiceQa.status === "answered") {
@@ -950,6 +957,7 @@ function voiceRefresh() {
     const hc = document.getElementById("hudContent");
     if (hc) hc.textContent = cur;
   } else {
+    stopVoiceMeter();
     window.voiceView = null;
     if (hs) hs.textContent = "R1 1탭: 다음 | 2탭: 이전 | 길게 누름: 질문";
   }
@@ -957,11 +965,38 @@ function voiceRefresh() {
   else window.glassesRefresh();
 }
 
-// 맨 위에 상태 한 줄을 두고, 그 아래에 원문 카드 전체를 보여 줍니다
+// 듣는 중 상태 줄: "🎙 듣는 중 (손을 떼면 전송) ||||...." (8칸, 영어 공부앱과 같은 형식)
+function voiceMeterLine() {
+  const on = Math.round(Math.max(0, Math.min(1, voiceMicLevel)) * 8);
+  return "🎙 듣는 중 (손을 떼면 전송) " + "|".repeat(on) + ".".repeat(8 - on);
+}
+// 150ms마다 음량을 줄이고, 400ms마다 안경 상태 줄을 갱신합니다 (너무 자주 보내지 않도록 제한)
+function startVoiceMeter() {
+  if (voiceMeterTimer) return;
+  voiceMicLevel = 0;
+  voiceLastMeterPush = 0;
+  voiceMeterTimer = setInterval(() => {
+    voiceMicLevel = Math.max(0, voiceMicLevel * 0.85);
+    if (voiceQa.status !== "listening") { stopVoiceMeter(); return; }
+    if (Date.now() - voiceLastMeterPush >= 400) {
+      voiceLastMeterPush = Date.now();
+      const line = voiceMeterLine();
+      const hs = document.getElementById("hudState");
+      if (hs) hs.textContent = line;
+      window.voiceView = voiceOverlay([line]);
+      window.glassesRefresh();
+    }
+  }, 150);
+}
+function stopVoiceMeter() {
+  if (voiceMeterTimer) { clearInterval(voiceMeterTimer); voiceMeterTimer = null; }
+  voiceMicLevel = 0;
+}
+
+// 맨 위 제목 줄 자리에 상태 문구를 넣고, 그 아래에 원문 본문 전체를 보여 줍니다
 function voiceOverlay(statusLines) {
-  const title = ($("hudTitle").textContent || "").trim();
   const body = ($("wordCardDetail").textContent || "").split("\n").map(l => l.trim()).filter(Boolean).join("\n");
-  const card = window.wrapLinesForGlasses(title + "\n" + body);
+  const card = window.wrapLinesForGlasses(body);
   return statusLines.concat(card).join("\n");
 }
 
@@ -991,9 +1026,20 @@ function toU8(p) {
 }
 
 // 안경 마이크 PCM을 질문 버퍼에 모읍니다 (듣는 중일 때만)
+function voiceMeasureLevel(u8) {
+  const n = Math.floor(u8.byteLength / 2);
+  if (!n) return 0;
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let sum = 0;
+  for (let i = 0; i < n; i++) { const v = dv.getInt16(i * 2, true) / 32768; sum += v * v; }
+  return Math.min(1, Math.sqrt(sum / n) * 4);
+}
 function voiceOnAudio(a) {
   if (!a || !a.audioPcm || voiceQa.status !== "listening") return;
-  voiceChunks.push(toU8(a.audioPcm));
+  const u8 = toU8(a.audioPcm);
+  voiceChunks.push(u8);
+  const lv = voiceMeasureLevel(u8);
+  voiceMicLevel = Math.max(lv, voiceMicLevel * 0.6);   // 새 음량 우선, 이전 값은 천천히 감소
 }
 
 async function voiceMicOn() {

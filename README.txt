@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.30
+Even G2 Stanford Word Coach v1.1.32
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,13 @@ Even G2 Stanford Word Coach v1.1.30
 - Multi-API key pool support
 
 [Change history]
+v1.1.32
+- Listening (long press) status line now shows a live volume meter: "🎙 듣는 중 (손을 떼면 전송) ||||...." (8 cells).
+- Level = RMS of each mic PCM chunk x4 (same method as the English coach app), decays 0.85 per 150ms.
+- Glasses status line refreshes every 400ms while listening only; meter stops on release.
+v1.1.31
+- Long press (listening/thinking): the card title line is replaced by the status line ("🎙 듣는 중 (손을 떼면 전송)" / "🤔 답변 만드는 중..."). The card body is shown in full below it.
+- Returning to the original card (long press on an answer page) shows the title line again.
 v1.1.30
 - Long press (listening/thinking): the status line is shown at the top, followed by the full original card. The 5-line limit was removed.
 - Cleanup: removed the VOICE_CARD_LINES constant and the separator line.
