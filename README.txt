@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.27
+Even G2 Stanford Word Coach v1.1.29
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,11 +10,15 @@ Even G2 Stanford Word Coach v1.1.27
 - Multi-API key pool support
 
 [Change history]
+v1.1.29
+- Answer pages: 1탭 next page (last page wraps to first), 2탭 previous page (first page wraps to last).
+- Long press on an answer page returns to the original card (no new question from the answer page). Ask a new question from the card.
+- Answer page size changed from 6 to 10 lines (plus one header line). Header: 1탭 다음 · 2탭 이전 · 길게 원문.
 v1.1.27
 - R1 ring: 1탭 next card, 2탭 previous card (first card wraps to last). ⭐ review and ✅ pass are phone (web button) only.
 - R1 long press: glasses mic opens while held, release sends the question to Gemini (audio WAV). Answer uses the current card if related, otherwise general English knowledge.
 - Voice states on glasses: listening / thinking / answered. Long answers split into pages (6 lines each); 1탭 next page, 2탭 previous page or back to card.
-- Web: 🎙 질문 button = press once to start listening, press again to send.
+- Web: 🎙 길게 질문 button = press once to start listening, press again to send.
 - Note: R1 event codes follow the study app; confirm on the real device.
 v1.1.26
 - Glasses text wrapped at 65 columns per line (navi app method: ASCII 1, non-ASCII 2, word-aware break). Web card unchanged.
@@ -62,3 +66,5 @@ v1.1.16
 - v1.1.9: Restored icons in dropdown: ⭐ 복습함 and ✅ 패스함
 - v1.1.10: Item counts shown on 복습함(n) and 패스함(n); dropdown refreshes with counts on every change
 - v1.1.11: Resume per list. The last word shown in a custom list is saved (g2_list_progress); reselecting the list or reopening starts from the word after it. If all words are done, starts from #1.
+\nv1.1.28
+- R1 long press: while listening/thinking, the current word card stays on the glasses (first 5 lines) with a status line added below. Previously the card was replaced by the title only.

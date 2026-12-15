@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Even G2 스탠포드 단어 코치 v1.1.27</title>
+<title>Even G2 스탠포드 단어 코치 v1.1.29</title>
 <style>
 :root { --bg:#0b0e14; --card:#151922; --line:#263040; --txt:#e5e9f0; --sub:#8b96a8; --acc:#34d399; --warn:#f87171; }
 * { box-sizing: border-box; }
@@ -52,7 +52,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
 </head>
 <body>
 <header>
-  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.27</span></h1>
+  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.29</span></h1>
   <div style="display:flex;gap:8px;align-items:center">
     <span id="batteryBadge" title="이븐 G2 안경 배터리" style="font-size:12px;font-weight:700;color:#94a3b8;padding:6px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap">🔋 --%</span>
     <button id="btnSettings" class="primary" title="설정 열기" style="font-size:12px;padding:6px 10px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:5px">⚙ <span id="keyBadge">API</span></button>
@@ -925,7 +925,8 @@ async function g2SendText(text) {
 // [R1-BEGIN] R1 링 동작 + 음성 질문 엔진 (공부앱 방식 이식)
 // 상태: idle → listening(길게 누르는 중) → thinking(Gemini 호출) → answered(답변 표시) → idle
 const voiceQa = { status: "idle", title: "", body: "", answer: "", pages: [], page: 0 };
-const VOICE_PAGE_LINES = 6;   // 안경 화면 한 페이지 답변 줄 수
+const VOICE_PAGE_LINES = 10;   // 안경 화면 한 페이지 답변 줄 수
+const VOICE_CARD_LINES = 5;   // 듣기/생각 중에도 남겨 둘 카드 줄 수
 let voiceChunks = [];
 let voiceKeyCursor = 0;
 let voiceLastStartAt = 0;
@@ -936,17 +937,17 @@ function voiceBusy() { return voiceQa.status === "listening" || voiceQa.status =
 function voiceRefresh() {
   const hs = document.getElementById("hudState");
   if (voiceQa.status === "listening") {
-    window.voiceView = window.wrapForGlasses("🎙 질문 듣는 중 (손을 떼면 전송)\n" + voiceQa.title);
+    window.voiceView = voiceOverlay(["🎙 듣는 중 (손을 떼면 전송)"]);
     if (hs) hs.textContent = "🎙 듣는 중 (손을 떼면 전송)";
   } else if (voiceQa.status === "thinking") {
-    window.voiceView = window.wrapForGlasses("🤔 답변 만드는 중...\n" + voiceQa.title);
+    window.voiceView = voiceOverlay(["🤔 답변 만드는 중..."]);
     if (hs) hs.textContent = "🤔 답변 생성 중";
   } else if (voiceQa.status === "answered") {
     const n = voiceQa.pages.length || 1;
     const cur = voiceQa.pages[voiceQa.page] || "";
-    const head = `💬 답변 ${voiceQa.page + 1}/${n}  (1탭 다음 · 2탭 이전/닫기)`;
+    const head = `💬 답변 ${voiceQa.page + 1}/${n}  (1탭 다음 · 2탭 이전 · 길게 원문)`;
     window.voiceView = head + "\n" + cur;
-    if (hs) hs.textContent = `💬 답변 ${voiceQa.page + 1}/${n} (1탭 다음 · 2탭 이전)`;
+    if (hs) hs.textContent = `💬 답변 ${voiceQa.page + 1}/${n} (1탭 다음 · 2탭 이전 · 길게 원문)`;
     const hc = document.getElementById("hudContent");
     if (hc) hc.textContent = cur;
   } else {
@@ -955,6 +956,14 @@ function voiceRefresh() {
   }
   if (voiceQa.status !== "answered") window.renderItemNow();   // 웹 카드 복원 + 안경 갱신
   else window.glassesRefresh();
+}
+
+// 현재 카드 화면을 그대로 두고, 아래에 상태 줄만 덧붙입니다
+function voiceOverlay(statusLines) {
+  const title = ($("hudTitle").textContent || "").trim();
+  const body = ($("wordCardDetail").textContent || "").split("\n").map(l => l.trim()).filter(Boolean).join("\n");
+  const card = window.wrapLinesForGlasses(title + "\n" + body).slice(0, VOICE_CARD_LINES);
+  return card.concat(["────────", ...statusLines]).join("\n");
 }
 
 function voiceClose() {
@@ -1081,9 +1090,10 @@ ${body}
 function r1Next() {
   if (voiceBusy()) return;
   if (voiceQa.status === "answered") {
-    // 다음 페이지가 있으면 넘기고, 마지막 페이지면 카드로 돌아갑니다
-    if (voiceQa.page < voiceQa.pages.length - 1) { voiceQa.page++; voiceRefresh(); }
-    else voiceClose();
+    // 다음 페이지로 가고, 마지막 페이지에서는 첫 페이지로 돌아갑니다
+    const last = voiceQa.pages.length - 1;
+    voiceQa.page = voiceQa.page < last ? voiceQa.page + 1 : 0;
+    voiceRefresh();
     return;
   }
   nextItem();
@@ -1092,15 +1102,18 @@ function r1Next() {
 function r1Prev() {
   if (voiceBusy()) return;
   if (voiceQa.status === "answered") {
-    // 이전 페이지가 있으면 되돌리고, 첫 페이지면 카드로 돌아갑니다
-    if (voiceQa.page > 0) { voiceQa.page--; voiceRefresh(); }
-    else voiceClose();
+    // 이전 페이지로 가고, 첫 페이지에서는 마지막 페이지로 갑니다
+    const last = voiceQa.pages.length - 1;
+    voiceQa.page = voiceQa.page > 0 ? voiceQa.page - 1 : last;
+    voiceRefresh();
     return;
   }
   prevItem();
 }
 // 길게 누름 시작: 안경 마이크를 열고 질문을 듣습니다
 function r1LongStart() {
+  // 답변 화면에서 길게 누르면 원문 카드로 돌아갑니다
+  if (voiceQa.status === "answered") { voiceClose(); return; }
   const now = Date.now();
   if (now - voiceLastStartAt < 800) return;   // 800ms 중복 진입 방어
   voiceLastStartAt = now;
