@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.35
+Even G2 Stanford Word Coach v1.1.37
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,14 @@ Even G2 Stanford Word Coach v1.1.35
 - Multi-API key pool support
 
 [Change history]
+v1.1.37
+- 단어 예문 100개(1~100번, 200문장)를 구문 단위로 다시 끊고, 영어와 한글 직독직해 덩어리 개수를 1:1로 맞춤.
+- 데이터(words_data.json)의 advanced/supreme 영어 문장에 슬래시(/) 구문 끊기 반영, 한글 해석과 같은 개수로 매칭.
+- 화면 코드 변경 없음(버전 번호만 갱신). 구문 끊기 데이터는 words_data.json에 반영.
+
+v1.1.36
+- 반전 모드에서도 괄호 안 영어 문장에 구문 슬래시(/) 끊어 읽기를 적용.
+
 v1.1.35
 - 예문 순서 반전 기능 추가: 상단 🔁 버튼으로 '영어 먼저'와 '한글 직독직해 먼저'를 전환합니다.
 - 반전 모드: 한글 직독직해 줄이 먼저, 영어 원문이 괄호 안에 뒤따릅니다. (데이터의 한글 해석은 이미 슬래시로 끊겨 있어 그대로 사용)
