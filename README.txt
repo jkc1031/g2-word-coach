@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.38
+Even G2 Stanford Word Coach v1.1.39
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,11 @@ Even G2 Stanford Word Coach v1.1.38
 - Multi-API key pool support
 
 [Change history]
+v1.1.39
+- 학습 리스트 선택을 네이티브 콤보박스 대신 📚 버튼 + 직접 만든 목록으로 교체(Even App 안에서 펼쳐지지 않던 문제 대응). 항목 선택 시 기존 리스트 전환 로직 그대로 실행.
+- 목록 펼침 중에는 내용 갱신을 미루고, 바깥을 누르면 닫힘.
+- 파일 업로드: "📂 파일 고르기" 버튼으로 바꾸고, 선택한 파일명과 크기를 표시. 직접 붙여넣기 칸은 그대로 유지.
+
 v1.1.38
 - 학습 리스트 드롭다운이 펼쳐진 상태에서 내용이 비워지던 문제 수정. 목록이 펼쳐져 있으면 갱신을 미루고, 내용이 같으면 다시 만들지 않음.
 - 선택한 커스텀 리스트를 삭제하는 🗑 삭제 버튼 추가(커스텀 리스트 선택 시에만 표시, 확인창 후 삭제).

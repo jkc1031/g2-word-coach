@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Even G2 스탠포드 단어 코치 v1.1.38</title>
+<title>Even G2 스탠포드 단어 코치 v1.1.39</title>
 <style>
 :root { --bg:#0b0e14; --card:#151922; --line:#263040; --txt:#e5e9f0; --sub:#8b96a8; --acc:#34d399; --warn:#f87171; }
 * { box-sizing: border-box; }
@@ -52,7 +52,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
 </head>
 <body>
 <header>
-  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.38</span></h1>
+  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.39</span></h1>
   <div style="display:flex;gap:8px;align-items:center">
     <span id="batteryBadge" title="이븐 G2 안경 배터리" style="font-size:12px;font-weight:700;color:#94a3b8;padding:6px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap">🔋 --%</span>
     <button id="btnSettings" class="primary" title="설정 열기" style="font-size:12px;padding:6px 10px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:5px">⚙ <span id="keyBadge">API</span></button>
@@ -84,9 +84,13 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
     <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
       <h2>📚 학습 리스트 및 모드 선택</h2>
       <div class="row" style="gap:6px">
-        <select id="selectCourse" style="font-size:12px">
-          <!-- Dynamically populated -->
+        <select id="selectCourse" style="display:none">
+          <!-- Dynamically populated (state holder) -->
         </select>
+        <div style="position:relative">
+          <button id="courseBtn" class="ghost" style="font-size:12px;min-width:200px;text-align:left;padding:6px 10px">📚 리스트 선택 ▾</button>
+          <div id="coursePanel" style="display:none;position:absolute;right:0;top:100%;margin-top:4px;z-index:50;width:260px;max-height:55vh;overflow-y:auto;background:#131722;border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,0.6)"></div>
+        </div>
         <button id="btnDeleteList" class="danger" style="font-size:11px;padding:6px 10px;display:none">🗑 삭제</button>
         <button id="btnOpenUpload" class="primary" style="font-size:11px;padding:6px 10px">📁 단어장 업로드</button>
       </div>
@@ -119,7 +123,11 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
       파일을 업로드하면 파일명(예: <code>옥스포트3000_(1~100)</code>)으로 커스텀 리스트에 등록됩니다. (#1, #2 순번별로 자동 파싱됩니다)
     </div>
     <div class="row" style="margin-bottom:8px">
-      <input type="file" id="fileUpload" accept=".txt,.csv" style="font-size:12px;flex:1" />
+      <div style="position:relative;display:inline-block">
+        <button type="button" class="primary" style="font-size:12px;padding:8px 12px;pointer-events:none">📂 파일 고르기</button>
+        <input type="file" id="fileUpload" accept=".txt,.csv,text/plain" style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px" />
+      </div>
+      <span id="fileUploadStatus" style="font-size:12px;color:var(--sub);margin-left:8px">선택된 파일 없음</span>
     </div>
     <input type="text" id="inputListName" placeholder="리스트 이름 (예: 옥스포트3000_(1~100))" style="width:100%;margin-bottom:8px;font-size:13px" />
     <textarea id="textUpload" rows="6" placeholder="또는 여기에 #1, #2 형식의 텍스트를 직접 붙여넣으세요..." style="width:100%;margin-bottom:8px;font-size:13px"></textarea>
@@ -323,27 +331,62 @@ function activeItemsOf(listObj){
   return listObj.virtual ? listObj.items : listObj.items.filter(e => !hasWord(passedWords, e.raw));
 }
 
-let selectCourseOpen = false;
+let coursePanelOpen = false;
 function updateDeleteButton(){
   const b = $("btnDeleteList");
   if (!b) return;
   b.style.display = (!isVirtualId(currentListId) && customLists.some(l => l.id === currentListId)) ? "" : "none";
 }
-(function bindSelectCourseOpenState(){
-  const sel = document.getElementById("selectCourse");
-  if (!sel) return;
-  sel.addEventListener("mousedown", () => { selectCourseOpen = true; });
-  sel.addEventListener("touchstart", () => { selectCourseOpen = true; }, { passive: true });
-  sel.addEventListener("focus", () => { selectCourseOpen = true; });
-  sel.addEventListener("blur", () => { selectCourseOpen = false; if (selectCoursePending) renderCourseDropdown(); });
-  sel.addEventListener("change", () => { selectCourseOpen = false; });
+function setCoursePanel(open){
+  coursePanelOpen = open;
+  const panel = $("coursePanel");
+  if (panel) panel.style.display = open ? "block" : "none";
+  if (!open && selectCoursePending) renderCourseDropdown();
+}
+(function bindCoursePanel(){
+  const btn = document.getElementById("courseBtn");
+  if (!btn) return;
+  btn.addEventListener("click", (e) => { e.stopPropagation(); setCoursePanel(!coursePanelOpen); });
+  document.addEventListener("click", (e) => {
+    if (!coursePanelOpen) return;
+    const panel = $("coursePanel");
+    if (panel && !panel.contains(e.target) && e.target !== btn) setCoursePanel(false);
+  });
 })();
 let selectCoursePending = false;
 let selectCourseSig = "";
+// v1.1.39: 네이티브 select 대신 Even App에서도 눌리는 직접 만든 목록
+function buildCoursePanel(sel){
+  const panel = $("coursePanel"), btn = $("courseBtn");
+  if (!panel || !btn) return;
+  const cur = sel.options[sel.selectedIndex];
+  btn.textContent = "📚 " + (cur ? cur.textContent : "리스트 선택") + " ▾";
+  panel.innerHTML = "";
+  Array.from(sel.options).forEach(opt => {
+    if (opt.disabled) {
+      const d = document.createElement("div");
+      d.textContent = opt.textContent;
+      d.style.cssText = "font-size:11px;color:#94a3b8;padding:6px 8px";
+      panel.appendChild(d);
+      return;
+    }
+    const b = document.createElement("button");
+    b.textContent = opt.textContent;
+    b.className = "ghost";
+    b.style.cssText = "display:block;width:100%;text-align:left;font-size:12px;padding:8px 10px;margin:2px 0;" + (opt.selected ? "font-weight:bold;color:#34d399;" : "");
+    b.onclick = (e) => {
+      e.stopPropagation();
+      sel.value = opt.value;
+      setCoursePanel(false);
+      sel.dispatchEvent(new Event("change"));
+    };
+    panel.appendChild(b);
+  });
+}
 function renderCourseDropdown() {
   const sel = $("selectCourse");
   // v1.1.38: 목록이 펼쳐져 있으면 갱신을 미루고, 내용이 같으면 다시 만들지 않습니다.
-  if (selectCourseOpen) { selectCoursePending = true; return; }
+  if (coursePanelOpen) { selectCoursePending = true; return; }
   const sig = JSON.stringify([currentListId, customLists.map(l => [l.id, l.title, l.items.length]), buildVirtualList(VIRTUAL_REVIEW).items.length, buildVirtualList(VIRTUAL_PASSED).items.length]);
   if (sig === selectCourseSig && sel.options.length > 0) { updateDeleteButton(); return; }
   selectCourseSig = sig;
@@ -385,6 +428,7 @@ function renderCourseDropdown() {
     opt.selected = true;
     sel.insertBefore(opt, sel.firstChild);
   }
+  buildCoursePanel(sel);
 }
 
 function getCurrentList() {
@@ -807,6 +851,7 @@ $("fileUpload").onchange = (e) => {
   if (!file) return;
   uploadedFileName = file.name.replace(/\.[^/.]+$/, ""); // strip extension e.g. 옥스포트3000_(1~100)
   $("inputListName").value = uploadedFileName;
+  $("fileUploadStatus").textContent = `✅ ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
   const reader = new FileReader();
   reader.onload = (evt) => { $("textUpload").value = evt.target.result; };
   reader.readAsText(file);
