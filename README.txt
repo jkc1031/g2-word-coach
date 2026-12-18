@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.37
+Even G2 Stanford Word Coach v1.1.38
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,12 @@ Even G2 Stanford Word Coach v1.1.37
 - Multi-API key pool support
 
 [Change history]
+v1.1.38
+- 학습 리스트 드롭다운이 펼쳐진 상태에서 내용이 비워지던 문제 수정. 목록이 펼쳐져 있으면 갱신을 미루고, 내용이 같으면 다시 만들지 않음.
+- 선택한 커스텀 리스트를 삭제하는 🗑 삭제 버튼 추가(커스텀 리스트 선택 시에만 표시, 확인창 후 삭제).
+- 삭제 시 해당 리스트의 진행 위치만 지움. 복습(⭐)·패스(✅) 단어와 진행 위치는 그대로 유지.
+- 남은 커스텀 리스트 중 첫 번째를 자동 선택, 없으면 복습 목록으로 이동.
+
 v1.1.37
 - 단어 예문 100개(1~100번, 200문장)를 구문 단위로 다시 끊고, 영어와 한글 직독직해 덩어리 개수를 1:1로 맞춤.
 - 데이터(words_data.json)의 advanced/supreme 영어 문장에 슬래시(/) 구문 끊기 반영, 한글 해석과 같은 개수로 매칭.
