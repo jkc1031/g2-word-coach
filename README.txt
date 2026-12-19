@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.41
+Even G2 Stanford Word Coach v1.1.42
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,12 @@ Even G2 Stanford Word Coach v1.1.41
 - Multi-API key pool support
 
 [Change history]
+v1.1.42
+- 안경 전송 타임아웃을 2.5초에서 8초로 늘림 (타임아웃은 실패로 바로 단정하지 않고 다음 방식 시도)
+- 전송 순서: 업그레이드(textContainerUpgrade) -> 재구성(rebuildPageContainer) -> 페이지갱신(updatePageContainer)
+- 상태 줄에 성공한 방식, 응답 시간, 응답값 표시 (진단용)
+- 안경 전송 전 제어문자/이모지/폭 없는 문자 제거, 1000자 초과 시 잘라서 전송
+
 v1.1.41
 - 스마트폰 화면에 "👓 안경 상태" 줄 추가: 연결됨 / 연결 시도 중 / 연결 실패 / 전송 완료 시각 / 전송 실패 사유 표시
 - 안경 연결 전에 들어온 화면 내용은 버리지 않고 보관했다가, 연결되면 바로 안경에 전송

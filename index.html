@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Even G2 스탠포드 단어 코치 v1.1.41</title>
+<title>Even G2 스탠포드 단어 코치 v1.1.42</title>
 <style>
 :root { --bg:#0b0e14; --card:#151922; --line:#263040; --txt:#e5e9f0; --sub:#8b96a8; --acc:#34d399; --warn:#f87171; }
 * { box-sizing: border-box; }
@@ -52,7 +52,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
 </head>
 <body>
 <header>
-  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.41</span></h1>
+  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.42</span></h1>
   <div style="display:flex;gap:8px;align-items:center">
     <span id="batteryBadge" title="이븐 G2 안경 배터리" style="font-size:12px;font-weight:700;color:#94a3b8;padding:6px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap">🔋 --%</span>
     <button id="btnSettings" class="primary" title="설정 열기" style="font-size:12px;padding:6px 10px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:5px">⚙ <span id="keyBadge">API</span></button>
@@ -1028,6 +1028,11 @@ async function g2Load() {
   return g2Sdk;
 }
 
+function g2PagePayload(content) {
+  const prop = { containerID: 1, containerName: "word_main", xPosition: 0, yPosition: 0, width: 576, height: 288, content, isEventCapture: 1 };
+  const textObj = (g2Sdk && typeof g2Sdk.TextContainerProperty === "function") ? new g2Sdk.TextContainerProperty(prop) : prop;
+  return { containerTotalNum: 1, textObject: [textObj] };
+}
 function g2Payload(content) {
   const prop = { containerID: 1, containerName: "word_main", xPosition: 0, yPosition: 0, width: 576, height: 288, content, isEventCapture: 1 };
   const textObj = typeof g2Sdk.TextContainerProperty === "function" ? new g2Sdk.TextContainerProperty(prop) : prop;
@@ -1102,22 +1107,48 @@ async function g2Flush() {
 function g2Timeout(p, ms) {
   return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout " + ms + "ms")), ms))]);
 }
-async function g2SendText(text) {
+// v1.1.42: 안경으로 보내기 전에 전송을 깨뜨릴 수 있는 문자(제어문자, 이모지 등)를 제거하고 길이를 제한
+function g2Clean(text) {
+  let t = String(text || "");
+  t = t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");   // 제어 문자
+  t = t.replace(/[\uD800-\uDFFF\uFE0E\uFE0F\u200B-\u200D]/g, "");          // 서로게이트(이모지), 변형 선택자, 폭 없는 문자
+  t = t.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const MAX = 1000;
+  if (t.length > MAX) t = t.slice(0, MAX) + "…";
+  return t || " ";
+}
+async function g2SendText(rawText) {
+  const text = g2Clean(rawText);
   const plain = { containerID: 1, containerName: "word_main", contentOffset: 0, contentLength: text.length, content: text };
   try {
-    let res;
+    // v1.1.42: 방식 순서대로 시도 (업그레이드 -> 페이지 재구성 -> 페이지 갱신), 실패하면 다음 방식
+    const t0 = Date.now();
+    const attempts = [];
     if (typeof g2Bridge.textContainerUpgrade === "function") {
-      const obj = (g2Sdk && typeof g2Sdk.TextContainerUpgrade === "function") ? new g2Sdk.TextContainerUpgrade(plain) : plain;
-      res = await g2Timeout(g2Bridge.textContainerUpgrade(obj), 2500);
-    } else if (typeof g2Bridge.updatePageContainer === "function") {
-      res = await g2Timeout(g2Bridge.updatePageContainer(g2Payload(text)), 2500);
-    } else {
-      throw new Error("지원되지 않는 안경 전송 함수");
+      attempts.push(["업그레이드", () => g2Bridge.textContainerUpgrade((g2Sdk && typeof g2Sdk.TextContainerUpgrade === "function") ? new g2Sdk.TextContainerUpgrade(plain) : plain)]);
     }
-    // v1.1.41: 실패 응답(false 등)도 기록
-    if (res === false) throw new Error("안경이 전송을 거부함 (응답 false)");
+    if (typeof g2Bridge.rebuildPageContainer === "function") {
+      attempts.push(["재구성", () => g2Bridge.rebuildPageContainer((g2Sdk && typeof g2Sdk.RebuildPageContainer === "function") ? new g2Sdk.RebuildPageContainer(g2PagePayload(text)) : g2PagePayload(text))]);
+    }
+    if (typeof g2Bridge.updatePageContainer === "function") {
+      attempts.push(["페이지갱신", () => g2Bridge.updatePageContainer(g2Payload(text))]);
+    }
+    if (attempts.length === 0) throw new Error("지원되지 않는 안경 전송 함수");
+    let res, used = "", lastErr = null;
+    for (const [name, run] of attempts) {
+      try {
+        res = await g2Timeout(run(), 8000);
+        if (res === false) throw new Error("응답 false");
+        used = name;
+        break;
+      } catch (err) {
+        lastErr = err;
+        console.warn("[G2] " + name + " 실패:", err);
+      }
+    }
+    if (!used) throw lastErr || new Error("전송 실패");
     const t = new Date();
-    setGlassStatus("안경 전송 완료 " + String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0") + ":" + String(t.getSeconds()).padStart(2, "0"), false);
+    setGlassStatus("안경 전송 완료 " + String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0") + ":" + String(t.getSeconds()).padStart(2, "0") + " [" + used + "] (응답 " + (Date.now() - t0) + "ms, 값 " + String(res) + ")", false);
   } catch (e) {
     console.warn("[G2] 안경 화면 전송 실패:", e);
     setGlassStatus("전송 실패: " + (e && e.message ? e.message : e), true);
