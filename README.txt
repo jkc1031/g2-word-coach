@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.45
+Even G2 Stanford Word Coach v1.1.46
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,10 @@ Even G2 Stanford Word Coach v1.1.45
 - Multi-API key pool support
 
 [Change history]
+v1.1.46
+- 해설 라벨(단어:/숙어:/문법:) 제거, 해설 내용만 표시
+- 구분선 "---"를 "___"로 변경: 문장 2개 -> ___ -> 해설: -> 해설 내용(단어/숙어/문법 순서는 유지, 라벨만 없음)
+
 v1.1.45
 - 카드 표시 순서 정리: 헤더 -> 1·2번 문장(영어/한글) -> --- -> 해설: -> 단어/숙어/문법
 - 해설 블록이 문장마다 나뉘어 있어도 같은 종류끼리 모아 한 번만 표시 (해설 : 띄어쓰기 형식도 인식)
