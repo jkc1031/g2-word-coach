@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.40
+Even G2 Stanford Word Coach v1.1.41
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,13 @@ Even G2 Stanford Word Coach v1.1.40
 - Multi-API key pool support
 
 [Change history]
+v1.1.41
+- 스마트폰 화면에 "👓 안경 상태" 줄 추가: 연결됨 / 연결 시도 중 / 연결 실패 / 전송 완료 시각 / 전송 실패 사유 표시
+- 안경 연결 전에 들어온 화면 내용은 버리지 않고 보관했다가, 연결되면 바로 안경에 전송
+- 페이지 로드 후 안경 연결을 최대 10회(3초 간격) 재시도
+- 단어장 업로드 직후 안경 화면을 강제로 새 내용으로 교체 (기존 "Word Coach 준비 완료" 고정 문제 대응)
+- 안경이 전송을 거부(응답 false)한 경우도 실패로 기록
+
 v1.1.40
 - 업로드 파일 형식 추가: '■ 번호 단어 [품사] : 뜻 / [발음]' 제목 줄을 단어 시작 줄로 인식 (예: ■ 51 advertising [명] ...)
 - 제목 줄 뒤에 붙은 예문(■ 79 airline ... [에어라인] 1. The ...)은 다음 줄로 분리
