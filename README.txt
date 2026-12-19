@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.42
+Even G2 Stanford Word Coach v1.1.43
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,10 @@ Even G2 Stanford Word Coach v1.1.42
 - Multi-API key pool support
 
 [Change history]
+v1.1.43
+- 진행 표시를 패스 후 남은 개수가 아닌 목록 전체 기준으로 변경 (예: #51 (1/50))
+- 업로드 카드 나누기 보강: 번호 + 영어 단어 + [품사] 또는 : 뜻 형태의 헤더 줄이 나올 때마다 새 카드로 나눔 (한 카드에 단어가 섞이는 문제 대응)
+
 v1.1.42
 - 안경 전송 타임아웃을 2.5초에서 8초로 늘림 (타임아웃은 실패로 바로 단정하지 않고 다음 방식 시도)
 - 전송 순서: 업그레이드(textContainerUpgrade) -> 재구성(rebuildPageContainer) -> 페이지갱신(updatePageContainer)
