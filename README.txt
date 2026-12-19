@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.39
+Even G2 Stanford Word Coach v1.1.40
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,14 @@ Even G2 Stanford Word Coach v1.1.39
 - Multi-API key pool support
 
 [Change history]
+v1.1.40
+- 업로드 파일 형식 추가: '■ 번호 단어 [품사] : 뜻 / [발음]' 제목 줄을 단어 시작 줄로 인식 (예: ■ 51 advertising [명] ...)
+- 제목 줄 뒤에 붙은 예문(■ 79 airline ... [에어라인] 1. The ...)은 다음 줄로 분리
+- 화면 표시는 ■ 기호를 그대로 유지, 단어 이름 비교(현재 단어 추출)에서만 ■ 제외
+- 학습 리스트 버튼에 선택된 리스트 이름과 개수를 항상 표시
+- 단어 이름 추출에서 '#301. board'의 '.'이 섞이던 문제 수정
+- 옥스포트3000_(051~100) 파일: 50개 단어 인식 확인
+
 v1.1.39
 - 학습 리스트 선택을 네이티브 콤보박스 대신 📚 버튼 + 직접 만든 목록으로 교체(Even App 안에서 펼쳐지지 않던 문제 대응). 항목 선택 시 기존 리스트 전환 로직 그대로 실행.
 - 목록 펼침 중에는 내용 갱신을 미루고, 바깥을 누르면 닫힘.

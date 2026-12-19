@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Even G2 스탠포드 단어 코치 v1.1.39</title>
+<title>Even G2 스탠포드 단어 코치 v1.1.40</title>
 <style>
 :root { --bg:#0b0e14; --card:#151922; --line:#263040; --txt:#e5e9f0; --sub:#8b96a8; --acc:#34d399; --warn:#f87171; }
 * { box-sizing: border-box; }
@@ -52,7 +52,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
 </head>
 <body>
 <header>
-  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.39</span></h1>
+  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.40</span></h1>
   <div style="display:flex;gap:8px;align-items:center">
     <span id="batteryBadge" title="이븐 G2 안경 배터리" style="font-size:12px;font-weight:700;color:#94a3b8;padding:6px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap">🔋 --%</span>
     <button id="btnSettings" class="primary" title="설정 열기" style="font-size:12px;padding:6px 10px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:5px">⚙ <span id="keyBadge">API</span></button>
@@ -360,7 +360,10 @@ function buildCoursePanel(sel){
   const panel = $("coursePanel"), btn = $("courseBtn");
   if (!panel || !btn) return;
   const cur = sel.options[sel.selectedIndex];
-  btn.textContent = "📚 " + (cur ? cur.textContent : "리스트 선택") + " ▾";
+  // v1.1.40: 선택된 리스트 이름을 항상 버튼에 표시 (옵션을 못 찾으면 현재 리스트 제목 사용)
+  const curList = customLists.find(l => l.id === currentListId);
+  const label = cur ? cur.textContent : (curList ? `${curList.title} (${curList.items.length}개)` : "리스트 선택");
+  btn.textContent = "📚 " + label + " ▾";
   panel.innerHTML = "";
   Array.from(sel.options).forEach(opt => {
     if (opt.disabled) {
@@ -620,7 +623,7 @@ function currentGlassWord(){
   if (!list) return "";
   const it = activeItemsOf(list)[currentIndex];
   if (!it) return "";
-  const mm = String(it.raw || "").match(/^#?\s*\d*\s*(.+?)\s*\[/m);
+  const mm = String(it.raw || "").match(/^(?:■\s*)?#?\s*\d*\.?\s*(.+?)\s*\[/m);   // v1.1.40: ■ 기호 제외
   return mm ? mm[1].trim().toLowerCase() : "";
 }
 // 안경 전송 시: 첫 번째 IPA 대괄호를 한글 발음 [엑티비티]로 바꿉니다. 표에 없으면 기존 방식.
@@ -863,13 +866,16 @@ $("btnSaveCustom").onclick = () => {
   if (!txt) { alert("업로드할 텍스트 내용이 없습니다."); return; }
   
   // Parse by #N or split blocks
-  const rawParts = txt.split(/(?=^\s*#?\d+\.?\s+[^\n]*\[[^\]\n]*\]\s*$)/m);  // header line = "N. word [품사]" or "#N word [품사]"
+  // v1.1.40: 제목 줄 뒤에 붙은 예문(■ 79 airline [명] : ... / [에어라인] 1. The ...)은 다음 줄로 분리
+  const txtNorm = txt.replace(/^(■[^\n]*?)\s+(\d+\.\s)/gm, "$1\n$2");
+  // header line = "■ 번호 word [품사]" or "N. word [품사]" or "#N word [품사]"
+  const rawParts = txtNorm.split(/(?=^\s*■\s*\d+\s)|(?=^\s*#?\d+\.?\s+[^\n]*\[[^\]\n]*\]\s*$)/m);
   const parsedItems = [];
   let idx = 1;
   for (let p of rawParts) {
     p = p.trim();
     if (!p) continue;
-    const m = p.match(/^\s*#?(\d+)/);
+    const m = p.match(/^\s*(?:■\s*)?#?(\d+)/);
     const num = m ? parseInt(m[1], 10) : idx;   // keep numbers written in the file (e.g. 101. among)
     parsedItems.push({
       num: num,
