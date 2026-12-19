@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.46
+Even G2 Stanford Word Coach v1.1.47
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,11 @@ Even G2 Stanford Word Coach v1.1.46
 - Multi-API key pool support
 
 [Change history]
+v1.1.47
+- 마크다운 기호 자동 제거: 백틱(`)과 별표(**, *)가 화면과 안경에 그대로 보이던 문제 해결
+- 웹 HUD 카드 표시와 안경 전송이 같은 정리 단계(cleanMarkdown)를 거침
+- 저장된 목록 원본은 바꾸지 않고 표시할 때만 정리 (기존 목록 그대로 사용 가능)
+
 v1.1.46
 - 해설 라벨(단어:/숙어:/문법:) 제거, 해설 내용만 표시
 - 구분선 "---"를 "___"로 변경: 문장 2개 -> ___ -> 해설: -> 해설 내용(단어/숙어/문법 순서는 유지, 라벨만 없음)
