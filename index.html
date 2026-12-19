@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Even G2 스탠포드 단어 코치 v1.1.43</title>
+<title>Even G2 스탠포드 단어 코치 v1.1.44</title>
 <style>
 :root { --bg:#0b0e14; --card:#151922; --line:#263040; --txt:#e5e9f0; --sub:#8b96a8; --acc:#34d399; --warn:#f87171; }
 * { box-sizing: border-box; }
@@ -52,7 +52,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
 </head>
 <body>
 <header>
-  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.43</span></h1>
+  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.44</span></h1>
   <div style="display:flex;gap:8px;align-items:center">
     <span id="batteryBadge" title="이븐 G2 안경 배터리" style="font-size:12px;font-weight:700;color:#94a3b8;padding:6px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap">🔋 --%</span>
     <button id="btnSettings" class="primary" title="설정 열기" style="font-size:12px;padding:6px 10px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:5px">⚙ <span id="keyBadge">API</span></button>
@@ -170,6 +170,9 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
 <script>
 // Custom lists structure: array of { id, title, items: [{num, header, raw}] }
 let customLists = JSON.parse(localStorage.getItem("g2_custom_lists") || "[]");
+// v1.1.44: 저장된 구버전 목록 자동 재분할 (migrateCustomLists는 아래에 정의, 함수 선언은 호이스팅됨)
+customLists = migrateCustomLists(customLists);
+localStorage.setItem("g2_custom_lists", JSON.stringify(customLists));
 let currentListId = localStorage.getItem("g2_current_list_id") || (customLists.length > 0 ? customLists[0].id : "");
 let currentIndex = 0;
 let listProgress = JSON.parse(localStorage.getItem("g2_list_progress") || "{}");
@@ -874,24 +877,50 @@ $("fileUpload").onchange = (e) => {
   reader.readAsText(file);
 };
 
+// v1.1.44: 단어 블록 나누기 공통 함수. 줄바꿈이 빠져 한 줄로 합쳐진 입력도 "■ 번호 단어 [품사]" 마다 정확히 한 카드로 나눔
+function splitWordBlocks(txt) {
+  let t = String(txt || "").replace(/\r/g, "");
+  t = t.replace(/[ \t\u00A0]*(■\s*\d+\s+[A-Za-z][A-Za-z'\- ]{0,40}?\s*(?:\[|:))/g, "\n$1");
+  t = t.replace(/^(■[^\n]*?)\s+(\d+\.\s)/gm, "$1\n$2");
+  const parts = [];
+  let cur = [];
+  for (const line of t.split("\n")) {
+    if (/^\s*■\s*\d+\s+[A-Za-z]/.test(line) && cur.some(l => l.trim())) { parts.push(cur.join("\n")); cur = []; }
+    cur.push(line);
+  }
+  if (cur.some(l => l.trim())) parts.push(cur.join("\n"));
+  return parts.map(p => p.trim()).filter(Boolean);
+}
+// v1.1.44: 이미 저장된 목록(구버전 파싱으로 여러 단어가 한 카드에 섞인 것)을 불러올 때 자동 재분할
+function migrateCustomLists(lists) {
+  return lists.map(l => {
+    if (!Array.isArray(l.items)) return l;
+    const fixed = [];
+    for (const it of l.items) {
+      const raw = String(it.raw || "");
+      const blocks = (raw.match(/■\s*\d+\s+[A-Za-z]/g) || []).length > 1 || !/\n/.test(raw)
+        ? splitWordBlocks(raw) : [raw];
+      for (const b of blocks) {
+        const m = b.match(/^\s*(?:■\s*)?#?(\d+)/);
+        const num = m ? parseInt(m[1], 10) : (it.num || fixed.length + 1);
+        fixed.push({ num, header: `#${num}`, raw: b });
+      }
+    }
+    return { ...l, items: fixed };
+  });
+}
+
 $("btnSaveCustom").onclick = () => {
   const txt = $("textUpload").value.trim();
   const listName = $("inputListName").value.trim() || uploadedFileName || "커스텀 문서 리스트";
   if (!txt) { alert("업로드할 텍스트 내용이 없습니다."); return; }
   
-  // Parse by #N or split blocks
-  // v1.1.40: 제목 줄 뒤에 붙은 예문(■ 79 airline [명] : ... / [에어라인] 1. The ...)은 다음 줄로 분리
-  const txtNorm = txt.replace(/^(■[^\n]*?)\s+(\d+\.\s)/gm, "$1\n$2");
-  // header line = "■ 번호 word [품사]" or "N. word [품사]" or "#N word [품사]"
-  // v1.1.43: 헤더 줄(번호 + 영어 단어 + [품사] 또는 : 뜻)이 나올 때마다 새 카드로 나눔. 한 카드에 여러 단어가 섞이지 않도록 함
-  const HEADER_LINE = /^\s*(?:■\s*)?#?\d+\.?\s+[A-Za-z][A-Za-z'\- ]{0,40}\s*(?:\[|:)/;
-  const rawParts = [];
-  let cur = [];
-  for (const line of txtNorm.split("\n")) {
-    if (HEADER_LINE.test(line) && cur.length && cur.some(l => l.trim())) { rawParts.push(cur.join("\n")); cur = []; }
-    cur.push(line);
+  // v1.1.44: 줄바꿈 누락 여부와 관계없이 단어 1개 = 항목 1개
+  const rawParts = splitWordBlocks(txt);
+  const headerCount = (txt.match(/■\s*\d+\s+[A-Za-z]/g) || []).length;
+  if (headerCount > 0 && headerCount !== rawParts.length) {
+    alert(`⚠️ 파일의 단어 헤더는 ${headerCount}개인데 ${rawParts.length}개로 나뉘었습니다. 형식을 확인해 주세요.`);
   }
-  if (cur.length) rawParts.push(cur.join("\n"));
   const parsedItems = [];
   let idx = 1;
   for (let p of rawParts) {

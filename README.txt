@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.43
+Even G2 Stanford Word Coach v1.1.44
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,11 @@ Even G2 Stanford Word Coach v1.1.43
 - Multi-API key pool support
 
 [Change history]
+v1.1.44
+- 업로드 파서를 공통 함수(splitWordBlocks)로 통합. 줄바꿈이 빠져 한 줄로 합쳐진 텍스트도 "■ 번호 단어 [품사]"마다 카드 1개로 분리 (1/1, ■51+■52 한 카드 문제 수정)
+- 이미 저장된 목록은 앱 로드 시 자동 재분할 (재업로드 불필요)
+- 업로드 시 파일의 헤더 개수와 나뉜 카드 수가 다르면 경고 알림 표시
+
 v1.1.43
 - 진행 표시를 패스 후 남은 개수가 아닌 목록 전체 기준으로 변경 (예: #51 (1/50))
 - 업로드 카드 나누기 보강: 번호 + 영어 단어 + [품사] 또는 : 뜻 형태의 헤더 줄이 나올 때마다 새 카드로 나눔 (한 카드에 단어가 섞이는 문제 대응)
