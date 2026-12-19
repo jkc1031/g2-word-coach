@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Even G2 스탠포드 단어 코치 v1.1.44</title>
+<title>Even G2 스탠포드 단어 코치 v1.1.45</title>
 <style>
 :root { --bg:#0b0e14; --card:#151922; --line:#263040; --txt:#e5e9f0; --sub:#8b96a8; --acc:#34d399; --warn:#f87171; }
 * { box-sizing: border-box; }
@@ -52,7 +52,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
 </head>
 <body>
 <header>
-  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.44</span></h1>
+  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.45</span></h1>
   <div style="display:flex;gap:8px;align-items:center">
     <span id="batteryBadge" title="이븐 G2 안경 배터리" style="font-size:12px;font-weight:700;color:#94a3b8;padding:6px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap">🔋 --%</span>
     <button id="btnSettings" class="primary" title="설정 열기" style="font-size:12px;padding:6px 10px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:5px">⚙ <span id="keyBadge">API</span></button>
@@ -283,6 +283,39 @@ function mergeHeaderMeaning(raw){
     else out.push(src[i]);
   }
   return out.join("\n");
+}
+// v1.1.45: 카드 재배치 (저장 원본은 그대로 두고 화면 표시 때만 정리)
+// 헤더 -> 1·2번 문장(영/한) -> --- -> 해설: -> 단어/숙어/문법 (두 문장의 해설을 합쳐 한 번만 표시)
+function reorderStudyCard(raw){
+  const lines = String(raw || "").replace(/\r/g, "").split("\n");
+  const head = [], pairs = [], expl = [];
+  let inExpl = false;
+  for (const line of lines) {
+    const t = line.trim();
+    if (/^해설\s*:/.test(t)) {
+      inExpl = true;
+      const rest = t.replace(/^해설\s*:\s*/, "");
+      if (rest) expl.push(rest);
+      continue;
+    }
+    if (/^\d+\.\s/.test(t)) { inExpl = false; pairs.push(t); continue; }
+    if (inExpl) { if (t) expl.push(t); continue; }
+    if (!t) continue;
+    if (pairs.length === 0) head.push(t); else pairs.push(t);
+  }
+  if (expl.length === 0) return [...head, ...pairs].join("\n");
+  const groups = { "단어": [], "숙어": [], "문법": [] };
+  const extra = [];
+  let cur = null;
+  for (const e of expl) {
+    const m = e.match(/^(단어|숙어|문법)\s*:\s*(.*)$/);
+    if (m) { cur = m[1]; groups[cur].push(m[2]); }
+    else if (cur && groups[cur].length) groups[cur][groups[cur].length - 1] += " " + e;   // 줄이 이어진 경우
+    else extra.push(e);
+  }
+  const explLines = [];
+  for (const k of ["단어", "숙어", "문법"]) for (const v of groups[k]) explLines.push(k + ": " + v);
+  return [...head, ...pairs, "---", "해설:", ...explLines, ...extra].join("\n");
 }
 function displayChunked(raw){
   const lines = mergeHeaderMeaning(raw).split("\n");
@@ -547,8 +580,9 @@ function renderItem() {
   const fullPos = listObj.items.indexOf(item);
   const fullTotal = listObj.items.length;
   $("hudTitle").textContent = `[${listObj.title}] ${shownNum} (${fullPos + 1}/${fullTotal})`;
-  $("hudContent").textContent = displayChunked(item.raw);
-  $("wordCardDetail").textContent = displayChunked(item.raw);
+  const card = displayChunked(reorderStudyCard(item.raw));
+  $("hudContent").textContent = card;
+  $("wordCardDetail").textContent = card;
 }
 
 // [G2-TEXT-BEGIN] 안경 화면 문구: 웹 HUD 제목 + 원문 카드 전체를 제한 없이 그대로 보냅니다 (공부앱 원문 전송 방식과 동일)

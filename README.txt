@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.44
+Even G2 Stanford Word Coach v1.1.45
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,12 @@ Even G2 Stanford Word Coach v1.1.44
 - Multi-API key pool support
 
 [Change history]
+v1.1.45
+- 카드 표시 순서 정리: 헤더 -> 1·2번 문장(영어/한글) -> --- -> 해설: -> 단어/숙어/문법
+- 해설 블록이 문장마다 나뉘어 있어도 같은 종류끼리 모아 한 번만 표시 (해설 : 띄어쓰기 형식도 인식)
+- 저장된 원본 텍스트는 바꾸지 않고, 화면·안경 표시할 때만 정리 (기존 목록 그대로 사용 가능)
+- 안경 전송 길이는 카드당 최대 720자로 확인 (1000자 제한 이내)
+
 v1.1.44
 - 업로드 파서를 공통 함수(splitWordBlocks)로 통합. 줄바꿈이 빠져 한 줄로 합쳐진 텍스트도 "■ 번호 단어 [품사]"마다 카드 1개로 분리 (1/1, ■51+■52 한 카드 문제 수정)
 - 이미 저장된 목록은 앱 로드 시 자동 재분할 (재업로드 불필요)
