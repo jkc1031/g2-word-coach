@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Even G2 스탠포드 단어 코치 v1.1.47</title>
+<title>Even G2 스탠포드 단어 코치 v1.1.54</title>
 <style>
 :root { --bg:#0b0e14; --card:#151922; --line:#263040; --txt:#e5e9f0; --sub:#8b96a8; --acc:#34d399; --warn:#f87171; }
 * { box-sizing: border-box; }
@@ -15,9 +15,7 @@ main { display:flex; flex-direction:column; gap:16px; padding:16px; max-width:86
 /* [MOBILE-BTN-BEGIN] 모바일에서 커스텀 저장 버튼이 입력창 모서리에 가려지지 않게 */
 @media (max-width:900px){
   #textUpload { resize:vertical; }
-  #btnSaveCustom { width:100%; min-height:44px; font-size:14px !important; }
-  #btnSaveCustom { margin-top:6px; }
-}
+  }
 /* [MOBILE-BTN-END] */
 .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
 h2 { font-size:13px; color:var(--sub); text-transform:uppercase; letter-spacing:.05em; margin:0 0 10px; }
@@ -52,7 +50,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
 </head>
 <body>
 <header>
-  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.47</span></h1>
+  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.54</span></h1>
   <div style="display:flex;gap:8px;align-items:center">
     <span id="batteryBadge" title="이븐 G2 안경 배터리" style="font-size:12px;font-weight:700;color:#94a3b8;padding:6px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap">🔋 --%</span>
     <button id="btnSettings" class="primary" title="설정 열기" style="font-size:12px;padding:6px 10px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:5px">⚙ <span id="keyBadge">API</span></button>
@@ -122,7 +120,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
       <button id="btnCloseUpload" class="ghost" style="padding:2px 8px;font-size:11px">닫기 ✕</button>
     </div>
     <div style="font-size:12px;color:var(--sub);margin-bottom:8px">
-      파일을 업로드하면 파일명(예: <code>옥스포트3000_(1~100)</code>)으로 커스텀 리스트에 등록됩니다. (#1, #2 순번별로 자동 파싱됩니다)
+      파일을 업로드하면 파일명으로 커스텀 리스트에 등록됩니다. (#1, #2 순번별로 자동 파싱됩니다)
     </div>
     <div class="row" style="margin-bottom:8px">
       <div style="position:relative;display:inline-block">
@@ -131,11 +129,19 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
       </div>
       <span id="fileUploadStatus" style="font-size:12px;color:var(--sub);margin-left:8px">선택된 파일 없음</span>
     </div>
-    <input type="text" id="inputListName" placeholder="리스트 이름 (예: 옥스포트3000_(1~100))" style="width:100%;margin-bottom:8px;font-size:13px" />
-    <textarea id="textUpload" rows="6" placeholder="또는 여기에 #1, #2 형식의 텍스트를 직접 붙여넣으세요..." style="width:100%;margin-bottom:8px;font-size:13px"></textarea>
-    <div class="row" style="justify-content:flex-end">
-      <button id="btnSaveCustom" class="primary" style="font-size:12px">커스텀 리스트 저장하기</button>
+    <div id="genLevelBox" style="margin-bottom:8px">
+      <div style="font-size:12px;color:var(--sub);margin-bottom:4px">문장 수준 선택 (단어 1개당 문장 2개)</div>
+      <div class="row" style="gap:6px">
+        <button type="button" class="ghost lvl-btn" data-level="초급" style="font-size:12px;padding:6px 12px">초급</button>
+        <button type="button" class="ghost lvl-btn" data-level="중급" style="font-size:12px;padding:6px 12px">중급</button>
+        <button type="button" class="ghost lvl-btn" data-level="고급" style="font-size:12px;padding:6px 12px">고급</button>
+        <button type="button" id="btnGenerate" class="primary" style="font-size:12px;padding:6px 12px;margin-left:auto">문장생성</button>
+      </div>
+      <div id="genLevelDesc" style="font-size:11px;color:var(--sub);margin-top:4px"></div>
     </div>
+    <input type="text" id="inputListName" placeholder="리스트 이름 입력" style="width:100%;margin-bottom:8px;font-size:13px" />
+    <textarea id="textUpload" rows="6" placeholder="또는 여기에 #1, #2 형식의 텍스트를 직접 붙여넣으세요..." style="width:100%;margin-bottom:8px;font-size:13px"></textarea>
+    <div id="genPreview" style="display:none;font-size:12px;color:var(--sub);margin-bottom:8px;white-space:pre-line"></div>
   </section>
 </main>
 
@@ -566,7 +572,7 @@ function renderItem() {
   }
   if (!listObj || !listObj.items || listObj.items.length === 0) {
     $("hudTitle").textContent = "[커스텀 리스트] #0 / 0";
-    $("hudContent").textContent = "우측 상단 [📁 단어장 업로드] 버튼을 눌러 문서를 추가해주세요.\n업로드 시 '옥스포트3000_(1~100)' 형태로 목록에 등록됩니다.";
+    $("hudContent").textContent = "우측 상단 [📁 단어장 업로드] 버튼을 눌러 문서를 추가해주세요.\n업로드하면 파일명으로 목록에 등록됩니다.";
     $("wordCardDetail").textContent = "업로드된 문서가 없습니다.";
     return;
   }
@@ -912,7 +918,7 @@ let uploadedFileName = "";
 $("fileUpload").onchange = (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  uploadedFileName = file.name.replace(/\.[^/.]+$/, ""); // strip extension e.g. 옥스포트3000_(1~100)
+  uploadedFileName = file.name.replace(/\.[^/.]+$/, ""); // strip extension
   $("inputListName").value = uploadedFileName;
   $("fileUploadStatus").textContent = `✅ ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
   const reader = new FileReader();
@@ -953,54 +959,263 @@ function migrateCustomLists(lists) {
   });
 }
 
-$("btnSaveCustom").onclick = () => {
-  const txt = $("textUpload").value.trim();
-  const listName = $("inputListName").value.trim() || uploadedFileName || "커스텀 문서 리스트";
-  if (!txt) { alert("업로드할 텍스트 내용이 없습니다."); return; }
-  
-  // v1.1.44: 줄바꿈 누락 여부와 관계없이 단어 1개 = 항목 1개
-  const rawParts = splitWordBlocks(txt);
-  const headerCount = (txt.match(/■\s*\d+\s+[A-Za-z]/g) || []).length;
-  if (headerCount > 0 && headerCount !== rawParts.length) {
-    alert(`⚠️ 파일의 단어 헤더는 ${headerCount}개인데 ${rawParts.length}개로 나뉘었습니다. 형식을 확인해 주세요.`);
-  }
-  const parsedItems = [];
-  let idx = 1;
-  for (let p of rawParts) {
-    p = p.trim();
-    if (!p) continue;
-    const m = p.match(/^\s*(?:■\s*)?#?(\d+)/);
-    const num = m ? parseInt(m[1], 10) : idx;   // keep numbers written in the file (e.g. 101. among)
-    parsedItems.push({
-      num: num,
-      header: `#${num}`,
-      raw: p
-    });
-    idx++;
-  }
 
-  // Same list name already exists -> replace it (no duplicates); otherwise append as a new list
-  const existing = customLists.find(l => l.title === listName);
-  const listId = existing ? existing.id : "list_" + Date.now();
-  const newList = { id: listId, title: listName, items: parsedItems };
-  if (existing) {
-    customLists = customLists.map(l => l.id === listId ? newList : l);
-  } else {
-    customLists.push(newList);
-  }
-  localStorage.setItem("g2_custom_lists", JSON.stringify(customLists));
-  currentListId = listId;
-  localStorage.setItem("g2_current_list_id", currentListId);
-  uploadedFileName = "";
-
-  alert(`📁 "${listName}" (${parsedItems.length}개 항목) 리스트가 커스텀 목록에 ${existing ? "갱신" : "추가"}되었습니다!`);
-  $("secUpload").style.display = "none";
-  $("textUpload").value = "";
-  $("inputListName").value = "";
-  initApp();
-  // v1.1.41: 업로드 직후 안경 화면을 강제로 새 내용으로 교체
-  if (typeof window.glassesForce === "function") window.glassesForce();
+// v1.1.48: 단어·숙어 목록 → 문장 생성 모드 (1/3: 입력·UI·파서. 생성 엔진은 2/3에서 연결)
+const GEN_LEVELS = {
+  "초급": "영어 10~13단어, 절 없는 기본 문장 (중학 기초 어휘)",
+  "중급": "영어 14~17단어, 접속사 또는 to부정사 1개 이하",
+  "고급": "영어 18~22단어, 관계절 또는 if·because 절 1개 이상"
 };
+let genLevel = GEN_LEVELS[localStorage.getItem("g2_gen_level")] ? localStorage.getItem("g2_gen_level") : "초급";
+function renderUploadMode() {
+  document.querySelectorAll(".lvl-btn").forEach(b => {
+    b.className = (b.dataset.level === genLevel) ? "primary lvl-btn" : "ghost lvl-btn";
+  });
+  $("genLevelDesc").textContent = "선택: " + genLevel + " · " + GEN_LEVELS[genLevel];
+}
+function setGenLevel(l) { genLevel = l; localStorage.setItem("g2_gen_level", l); renderUploadMode(); }
+$("btnGenerate").onclick = () => { if (handleGenUpload()) runGenerate(); }; // v1.1.53: 한 번 클릭으로 인식 -> 생성 -> 커스텀 리스트 저장
+document.querySelectorAll(".lvl-btn").forEach(b => { b.onclick = () => setGenLevel(b.dataset.level); });
+renderUploadMode(); // v1.1.50: 선언(let/const) 이후 1회 호출. 앞쪽 호출은 TDZ 오류로 이벤트 등록을 막았음
+
+// 단어·숙어 목록 파서: 한 줄 = 단어/숙어 1개. "301 board [명, 동]", "#301 board", "■ 301 board", "301. take care of" 모두 인식
+function splitWordList(txt) {
+  const out = [];
+  let i = 0;
+  for (const line of String(txt || "").replace(/^\uFEFF/, "").split(/\r?\n/)) {
+    let s = line.trim();
+    if (!s) continue;
+    i++;
+    let num = i;
+    const m = s.match(/^(?:■\s*|#)?\s*(\d+)[.)]?\s+(.+)$/);
+    if (m) { num = parseInt(m[1], 10); s = m[2].trim(); }
+    else { const m2 = s.match(/^[■#]\s*(.+)$/); if (m2) s = m2[1].trim(); }
+    if (s) out.push({ num, text: s });
+  }
+  return out;
+}
+
+
+// v1.1.48 2/3: 문장 생성 엔진. 단어 10개씩 묶어 Gemini 1회 호출 (JSON 응답), 키 풀 순환
+const GEN_RANGE = { "초급": [10, 13], "중급": [14, 17], "고급": [18, 22] };
+const GEN_BATCH = 10;
+let genKeyCursor = 0;
+let genLastApiError = "";
+
+function buildGenPromptBase(words, level) {
+  const [lo, hi] = GEN_RANGE[level];
+  const levelRule = {
+    "초급": "중학교 기초 어휘만 쓰고, 절(clause) 없이 주어+동사+목적어/장소 구조의 짧은 문장으로 만드세요.",
+    "중급": "일상 생활 어휘를 쓰고, 접속사 또는 to부정사를 1개 이하로 쓰세요.",
+    "고급": "비즈니스·뉘앙스 표현을 쓰고, 관계절(who/which/that) 또는 if·because 절을 1개 이상 쓰세요."
+  }[level];
+  const list = words.map(w => `- num ${w.num}: ${w.text}`).join("\n");
+  return `You are an English teacher for Korean learners. Output ONLY a JSON array, no markdown, no code fence.
+
+Input words or idioms (one item each):
+${list}
+
+For EACH item, return an object:
+{"num": <same num>, "word": "<the item as written>", "pos": "<Korean part of speech, e.g. 명, 동, 형, 숙어>", "meaning": "<short Korean meaning, max 2 meanings separated by '. '>", "pron": "<Korean pronunciation in Hangul, e.g. 보드>", "sentences": [ {"en": "...", "ko": "...", "tips": {"word": "...", "idiom": "...", "grammar": "..."}}, {"en": "...", "ko": "...", "tips": {"word": "...", "idiom": "...", "grammar": "..."}} ]}
+
+Rules:
+1. Level ${level}: each English sentence must have ${lo} to ${hi} words (count only words, not slashes). ${levelRule}
+2. Each item has exactly 2 sentences. Both must contain the item (or its base form) naturally.
+3. Use simple, everyday spoken English.
+4. Split "en" into MEANING chunks with " / ". Each chunk is a meaningful group of 2 to 4 words (a noun phrase, prepositional phrase, verb phrase, or time phrase). Never split single words one by one. Aim for about 4 to 6 chunks per sentence. Split "ko" into the SAME number of chunks with " / ", in the SAME order, so each Korean chunk matches the English chunk at the same position.
+5. "ko" must be a literal word-for-word Korean (직독직해) in English word order. Do NOT translate freely or naturalize.
+6. "tips" are short Korean explanations, one line each, no numbering, no labels, no bold, no backticks, no HTML:
+   - "word": key word form/part of speech/nuance
+   - "idiom": useful collocation or pattern (e.g. "look forward to + 명사/동명사")
+   - "grammar": one key grammar point in the sentence
+7. Do not use backtick, asterisk, less-than or greater-than characters in any value.`;
+}
+
+// 1/3 v1.1.50: 단어 수 자가 점검 문구 + 탈락 사유(fb)를 붙여 재요청
+function buildGenPrompt(words, level, fb) {
+  const [lo, hi] = GEN_RANGE[level];
+  const base = buildGenPromptBase(words, level);
+  const extra = `\n\nCHECK BEFORE ANSWERING: count the words of every English sentence (slashes excluded). Each sentence must have ${lo} to ${hi} words. Slash count of "en" and "ko" must be identical. Each slash chunk must contain 2 to 4 words; do not split words one by one.`;
+  const lines = Object.keys(fb || {}).map(k => `- num ${k}: ${fb[k]}`);
+  if (!lines.length) return base + extra;
+  return base + extra + `\n\nRETRY: The previous answer for the items below had these problems. Write them again from scratch and fix every problem. Output the full JSON array for these items only.\n` + lines.join("\n");
+}
+
+function parseGenJson(text) {
+  let t = String(text || "").trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  try { return JSON.parse(t); } catch (e) {
+    const a = t.indexOf("["), b = t.lastIndexOf("]");
+    if (a >= 0 && b > a) return JSON.parse(t.slice(a, b + 1));
+    throw new Error("JSON 파싱 실패");
+  }
+}
+
+async function genCallGemini(prompt) {
+  const cfg = window.geminiConfig();
+  const keys = cfg.keys || [];
+  if (!keys.length) throw new Error("API 키가 없습니다. 설정(API)에서 등록해 주세요.");
+  let lastErr = null;
+  for (let round = 0; round < 2; round++) {
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[(genKeyCursor + i) % keys.length];
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(key)}`;
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.6, responseMimeType: "application/json" }
+          })
+        });
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}));
+          throw new Error((d.error && d.error.message) || `Gemini 오류 (${res.status})`);
+        }
+        const data = await res.json();
+        const text = ((data.candidates || [])[0] || {}).content ? data.candidates[0].content.parts.map(p => p.text || "").join("") : "";
+        genKeyCursor = (genKeyCursor + i + 1) % keys.length;
+        return parseGenJson(text);
+      } catch (e) { lastErr = e; genLastApiError = e.message || "API 오류"; }
+    }
+    if (round === 0) await new Promise(r => setTimeout(r, 2000));
+  }
+  throw lastErr || new Error("생성 실패");
+}
+
+// 단어 묶음 하나를 생성하고 번호별 결과 맵으로 돌려줌
+async function genBatch(words, level, fb) {
+  const arr = await genCallGemini(buildGenPrompt(words, level, fb));
+  const map = {};
+  for (const it of (Array.isArray(arr) ? arr : [])) {
+    if (it && it.num != null) map[String(it.num)] = it;
+  }
+  return map;
+}
+
+// 전체 실행: 10개씩 묶어 생성 -> 빠진 단어는 1개씩 재시도 (진행률 콜백)
+async function genRunAll(words, level, onProgress) {
+  const results = {};
+  for (let i = 0; i < words.length; i += GEN_BATCH) {
+    const batch = words.slice(i, i + GEN_BATCH);
+    onProgress(`생성 중 ${Math.min(i + GEN_BATCH, words.length)}/${words.length}`);
+    try { Object.assign(results, await genBatch(batch, level)); } catch (e) { /* 아래 재시도 */ }
+  }
+  const missing = words.filter(w => !results[String(w.num)]);
+  for (let k = 0; k < missing.length; k++) {
+    onProgress(`재시도 ${k + 1}/${missing.length}`);
+    try { const m = await genBatch([missing[k]], level); Object.assign(results, m); } catch (e) { /* 실패 처리 */ }
+  }
+  return results;
+}
+
+// 1/3 단계: 목록을 읽고 미리보기만 보여주고 임시 저장 (문장 생성은 2/3 단계에서 연결)
+function handleGenUpload() { // v1.1.52: 인식 성공 시 true 반환 (바로 생성에 사용)
+  const txt = $("textUpload").value.trim();
+  const listName = $("inputListName").value.trim() || uploadedFileName || "단어 목록";
+  if (!txt) { alert("단어 목록 파일을 올리거나 내용을 붙여넣어 주세요."); return false; }
+  const words = splitWordList(txt);
+  if (!words.length) { alert("인식된 단어가 없습니다. 한 줄에 단어 하나씩 적어 주세요."); return false; }
+  localStorage.setItem("g2_gen_pending", JSON.stringify({ name: listName, level: genLevel, words }));
+  const preview = words.slice(0, 8).map(w => `#${w.num} ${w.text}`).join("\n");
+  const more = words.length > 8 ? `\n... 외 ${words.length - 8}개` : "";
+  $("genPreview").textContent = `✅ "${listName}" 단어 ${words.length}개 인식 · 수준: ${genLevel}\n${preview}${more}`;
+  $("genPreview").style.display = "block";
+  return true;
+}
+
+// v1.1.48 3/3: 검증 -> 표준 형식 조립 -> 커스텀 리스트 저장 + txt 다운로드
+function genCheckItem(w, it, level) {
+  const [lo, hi] = GEN_RANGE[level];
+  if (!it || !Array.isArray(it.sentences) || it.sentences.length !== 2) return ["문장 2개 아님"];
+  const errs = [];
+  if (!it.meaning) errs.push("뜻 없음");
+  const key = String(w.text).split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, "").slice(0, 4);
+  it.sentences.forEach((s, i) => {
+    const en = String(s.en || "").trim(), ko = String(s.ko || "").trim();
+    if (!en || !ko) { errs.push(`문장${i + 1} 비어있음`); return; }
+    const n = en.split("/").join(" ").split(/\s+/).filter(x => /[A-Za-z]/.test(x)).length;
+    if (n < lo || n > hi) errs.push(`문장${i + 1} ${n}단어(목표 ${lo}~${hi})`);
+    const se = (en.match(/\//g) || []).length, sk = (ko.match(/\//g) || []).length;
+    if (se === 0 || se !== sk) errs.push(`문장${i + 1} 슬래시 불일치`);
+    if (se > 0 && n / (se + 1) < 2) errs.push(`문장${i + 1} 청크 과다 분할(청크당 평균 ${(n / (se + 1)).toFixed(1)}단어, 2단어 이상 덩어리로)`);
+    if (/[`*<>]/.test(en + ko)) errs.push(`문장${i + 1} 금지기호`);
+    if (key && !en.toLowerCase().includes(key)) errs.push(`문장${i + 1} 단어 미포함`);
+  });
+  return errs;
+}
+
+function genFormatBlock(w, it) {
+  const head = `■ ${w.num} ${w.text} [${it.pos || ""}] : ${it.meaning || ""} / [${it.pron || ""}]`;
+  const body = it.sentences.map((s, i) => `${i + 1}. ${s.en.trim()}\n(${s.ko.trim()})`).join("\n");
+  const pick = k => it.sentences.map(s => ((s.tips && s.tips[k]) || "").trim()).filter(Boolean).join(" ; ");
+  return `${head}\n${body}\n해설 :\n단어: ${pick("word")}\n숙어: ${pick("idiom")}\n문법: ${pick("grammar")}`;
+}
+
+async function runGenerate() {
+  const pend = JSON.parse(localStorage.getItem("g2_gen_pending") || "null");
+  if (!pend || !pend.words || !pend.words.length) { alert("먼저 단어 목록을 확인해 주세요."); return; }
+  const btn = $("btnGenerate"), prev = $("genPreview");
+  const level = pend.level, words = pend.words;
+  btn.disabled = true; prev.style.display = "block"; genLastApiError = "";
+  try {
+    const results = await genRunAll(words, level, msg => { prev.textContent = `⏳ "${pend.name}" · ${level} · ${msg}`; });
+    // 1/3 v1.1.50: 탈락한 단어만 사유를 붙여 최대 2번 다시 요청
+    for (let round = 0; round < 2; round++) {
+      const failing = words.filter(w => { const it = results[String(w.num)]; return !it || genCheckItem(w, it, level).length; });
+      if (!failing.length) break;
+      prev.textContent = `⏳ 재요청 ${round + 1}차 · ${failing.length}개`;
+      const fb = {};
+      failing.forEach(w => { const it = results[String(w.num)]; fb[w.num] = it ? genCheckItem(w, it, level).join(", ") : "no response"; });
+      try { Object.assign(results, await genBatch(failing, level, fb)); } catch (e) { /* 다음 라운드 또는 아래 실패 처리 */ }
+    }
+    const ok = [], bad = [];
+    for (const w of words) {
+      const it = results[String(w.num)];
+      const errs = it ? genCheckItem(w, it, level) : ["응답 없음"];
+      if (errs.length) bad.push(`#${w.num} ${w.text} (${errs.join(", ")})`);
+      else ok.push({ num: w.num, block: genFormatBlock(w, it) });
+    }
+    if (!ok.length) {
+      const lvlTxt = `${level} (${GEN_RANGE[level][0]}~${GEN_RANGE[level][1]}단어)`;
+      const apiHint = genLastApiError ? `\n\nAPI 응답 오류: ${genLastApiError}\n키 상태 또는 모델명을 확인해 주세요.` : "";
+      alert(`문장 조건을 맞춘 결과가 없습니다. 수준: ${lvlTxt}\n아래 사유를 참고해 수준을 바꾸거나 다시 시도해 주세요.\n\n` + bad.slice(0, 5).join("\n") + apiHint);
+      genLastApiError = "";
+      return;
+    }
+
+    const listName = `${pend.name} · 문장(${level})`;
+    const parsedItems = ok.map(o => ({ num: o.num, header: `#${o.num}`, raw: o.block }));
+    const existing = customLists.find(l => l.title === listName);
+    const listId = existing ? existing.id : "list_" + Date.now();
+    const newList = { id: listId, title: listName, items: parsedItems };
+    customLists = existing ? customLists.map(l => l.id === listId ? newList : l) : [...customLists, newList];
+    localStorage.setItem("g2_custom_lists", JSON.stringify(customLists));
+    currentListId = listId;
+    localStorage.setItem("g2_current_list_id", currentListId);
+
+    const text = ok.map(o => o.block).join("\n\n") + "\n";
+    const blob = new Blob(["\uFEFF" + text], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${pend.name}_문장_${level}.txt`;
+    document.body.appendChild(a); a.click(); a.remove();
+
+    localStorage.removeItem("g2_gen_pending");
+    prev.style.display = "none";
+    alert(`✅ "${listName}" ${ok.length}/${words.length}개 생성 완료 (txt 저장)` + (bad.length ? `\n실패 ${bad.length}개: ${bad.slice(0, 10).join(", ")}` : ""));
+    $("secUpload").style.display = "none";
+    $("textUpload").value = "";
+    $("inputListName").value = "";
+    renderUploadMode();
+    initApp();
+    if (typeof window.glassesForce === "function") window.glassesForce();
+  } finally {
+    btn.disabled = false;
+    renderUploadMode();
+  }
+}
+
 
 // Multi-API settings popup
 $("btnSettings").onclick = () => {
