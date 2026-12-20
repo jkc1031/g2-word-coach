@@ -1,4 +1,4 @@
-Even G2 Stanford Word Coach v1.1.57
+Even G2 Stanford Word Coach v1.1.58
 - Each uploaded file is added as its own custom list, named after the file (e.g. 옥스포트3000_(1~100), 옥스포트3000_(101~200))
 - Uploading another file keeps the existing lists
 - Re-uploading a file with the same list name replaces that list (no duplicates)
@@ -10,6 +10,7 @@ Even G2 Stanford Word Coach v1.1.57
 - Multi-API key pool support
 
 [Change history]
+- v1.1.58: 청킹 기준 교체. 주어/동사/전치사구/접속사절 단위로 나누고, 관용구·구동사·조동사+동사원형·관사+형용사+명사·소유격+명사는 쪼개지 않음. 전치사는 뒤 명사구 앞, 접속사는 뒤 절 앞에 붙임. 청크 2~5단어. 한글 청크 수와 순서를 영문과 동일하게 맞춤.
 - v1.1.57: 생성된 문장의 슬래시가 "//"로 중복되던 문제 수정. 영문/한글 모두 "/" 하나로 자동 정리.
 - v1.1.56: 문장 생성 시 같은 이름의 리스트가 있으면 기존 리스트가 덮어써져 사라지던 버그 수정 (이름 뒤 (2),(3) 부여). 리스트 이름 미입력 시 시간 포함 기본 이름 사용.
 - v1.1.55: 복사한 단어를 직접 붙여넣는 입력칸을 파일 첨부 아래에 안내 문구와 함께 명확히 표시, 입력칸 확대.

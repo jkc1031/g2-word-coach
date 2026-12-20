@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Even G2 스탠포드 단어 코치 v1.1.57</title>
+<title>Even G2 스탠포드 단어 코치 v1.1.58</title>
 <style>
 :root { --bg:#0b0e14; --card:#151922; --line:#263040; --txt:#e5e9f0; --sub:#8b96a8; --acc:#34d399; --warn:#f87171; }
 * { box-sizing: border-box; }
@@ -50,7 +50,7 @@ input, select, textarea { font:inherit; color:var(--txt); background:#0f131b; bo
 </head>
 <body>
 <header>
-  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.57</span></h1>
+  <h1>Even G2 스탠포드 단어 코치 <span id="appVersionBadge" style="font-size:0.75em;font-weight:normal;opacity:0.7">v1.1.58</span></h1>
   <div style="display:flex;gap:8px;align-items:center">
     <span id="batteryBadge" title="이븐 G2 안경 배터리" style="font-size:12px;font-weight:700;color:#94a3b8;padding:6px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap">🔋 --%</span>
     <button id="btnSettings" class="primary" title="설정 열기" style="font-size:12px;padding:6px 10px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:5px">⚙ <span id="keyBadge">API</span></button>
@@ -1023,8 +1023,27 @@ Rules:
 1. Level ${level}: each English sentence must have ${lo} to ${hi} words (count only words, not slashes). ${levelRule}
 2. Each item has exactly 2 sentences. Both must contain the item (or its base form) naturally.
 3. Use simple, everyday spoken English.
-4. Split "en" into MEANING chunks with " / ". Each chunk is a meaningful group of 2 to 4 words (a noun phrase, prepositional phrase, verb phrase, or time phrase). Never split single words one by one. Aim for about 4 to 6 chunks per sentence. Split "ko" into the SAME number of chunks with " / ", in the SAME order, so each Korean chunk matches the English chunk at the same position.
-5. "ko" must be a literal word-for-word Korean (직독직해) in English word order. Do NOT translate freely or naturalize.
+4. CHUNKING (v1.1.58, user standard). Split "en" into MEANING chunks separated by " / ". Never cut by letter or word count. Split only at these units: subject part / verb part (with its object or complement) / prepositional phrase (place, time, way) / subordinate clause.
+   Never split these (keep as one chunk):
+   - article + adjective + noun (e.g. "a good doctor", "the cold autumn season")
+   - idioms, phrasal verbs, fixed phrases (e.g. "look forward to", "take care of", "end up", "as soon as possible")
+   - modal or semi-modal + base verb (e.g. "want to become", "have to go", "be going to check")
+   - possessive or demonstrative + noun (e.g. "my favorite book", "this error message")
+   Placement of function words:
+   - Prepositions (in, on, at, for, with, by, etc.) start the chunk with their noun phrase: "/ in the future", not "future in /".
+   - Conjunctions (because, when, if, that, etc.) start the clause chunk: "/ when you click the button".
+   Chunk size and count:
+   - If the sentence is short (4 to 5 words), use 2 chunks or leave it unsplit.
+   - Longer sentences: each chunk is usually 2 to 5 words, a natural breath unit.
+   Korean line "ko": the SAME number of chunks, in the SAME order, separated by " / ". Each Korean chunk matches the English chunk at the same position. Write each chunk as a natural Korean phrase that reads right on its own (not a stiff translation), keeping the meaning of its English chunk.
+   Example:
+   en: He / wants to become / a good doctor / in the future.
+   ko: 그는 / 되기를 원한다 / 좋은 의사가 / 미래에
+   en: The green leaves / become red / in the cold autumn season.
+   ko: 그 초록색 잎들은 / 빨갛게 된다 / 차가운 가을 계절에
+   en: I am looking forward to / meeting you / as soon as possible.
+   ko: 나는 기대하고 있다 / 당신을 만나는 것을 / 가능한 한 빨리
+5. Korean "ko" must follow the English chunk order so each chunk reads as its meaning (직독직해 by chunk). Do NOT translate the whole sentence freely; keep each chunk's meaning in the same position.
 6. "tips" are short Korean explanations, one line each, no numbering, no labels, no bold, no backticks, no HTML:
    - "word": key word form/part of speech/nuance
    - "idiom": useful collocation or pattern (e.g. "look forward to + 명사/동명사")
@@ -1036,7 +1055,7 @@ Rules:
 function buildGenPrompt(words, level, fb) {
   const [lo, hi] = GEN_RANGE[level];
   const base = buildGenPromptBase(words, level);
-  const extra = `\n\nCHECK BEFORE ANSWERING: count the words of every English sentence (slashes excluded). Each sentence must have ${lo} to ${hi} words. Slash count of "en" and "ko" must be identical. Each slash chunk must contain 2 to 4 words; do not split words one by one.`;
+  const extra = `\n\nCHECK BEFORE ANSWERING: count the words of every English sentence (slashes excluded). Each sentence must have ${lo} to ${hi} words. Slash count of "en" and "ko" must be identical. Each slash chunk must contain 2 to 5 words; never split idioms, phrasal verbs, article+adjective+noun, modal+verb, or possessive+noun. Prepositions start their own noun-phrase chunk; conjunctions start the clause chunk.`;
   const lines = Object.keys(fb || {}).map(k => `- num ${k}: ${fb[k]}`);
   if (!lines.length) return base + extra;
   return base + extra + `\n\nRETRY: The previous answer for the items below had these problems. Write them again from scratch and fix every problem. Output the full JSON array for these items only.\n` + lines.join("\n");
